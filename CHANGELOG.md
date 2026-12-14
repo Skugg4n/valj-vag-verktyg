@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.33.0 — Besökscentralen: läsaren ser ut som en bok — 2026-12-14
+
+### Added
+- På projektor och dator visas klassberättelsen som ett uppslaget bokuppslag. Texten delas i sidor genom mätning, så en scen eller ett slut kan gå över hur många uppslag som helst utan att något hamnar utanför.
+- Boken anpassar sig efter skärmen och är provad på 1280x720, 1024x768 och 1920x1080. Textstorleken ändras med + och −, och sidorna räknas om direkt.
+- Omslagssida med berättelsens titel och klassens namn.
+- Knappen "Läs i boken" när slutet skrivs, för att visa det färdiga slutet som boksidor. "Skriv vidare" går tillbaka till skrivytan.
+- På mobil och smala skärmar visas berättelsen som förut, en enkel sida i taget.
+
+### Changed
+- Super: valen efter lärarens hemlighet och på väg ut till skolgården passar nu texten som följer, och sista sidan före slutet räknar inte längre upp lösningar. Valet heter "Vad händer nu?".
+
 ## v0.32.0 — Besökscentralen, etapp 3: klassens kod och egen sida — 2026-12-14
 
 ### Added

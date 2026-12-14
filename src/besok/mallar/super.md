@@ -129,12 +129,12 @@ Klassen stirrade.
 
 Va! Har du superkrafter?! → [#308]
 
-Kan vi stoppa hålet? → [#308]
+Bevisa det! Vad kan du? → [#308]
 
 
 #308 Superkrafterna
 
-– Ja, sa {{larare}}. Jag har en superkraft.
+– Jag har en superkraft, sa {{larare}}. En enda.
 
 {{larare}} pausade.
 
@@ -199,9 +199,9 @@ Istappen öppnade munnen och andades. Allt som nuddade hennes andedräkt blev ti
 
 – Bra, sa {{larare}}. Eller... det får duga. Kom nu!
 
-Springer klassen ut på skolgården? → [#314]
+Springer klassen rakt ut genom ytterdörren? → [#314]
 
-Eller klättrar de upp på taket först? → [#314]
+Eller smyger de ut på baksidan och kikar runt hörnet? → [#314]
 
 
 #312 Rädda folk
@@ -234,14 +234,14 @@ Megafon hade en röst som hördes över hela {{stad}}.
 
 – Det här var inte optimalt, sa {{larare}}. Men vi får jobba med det vi har!
 
-Springer de ut på skolgården? → [#314]
+Springer de rakt ut genom ytterdörren? → [#314]
 
-Eller klättrar de upp på taket först? → [#314]
+Eller smyger de ut på baksidan och kikar runt hörnet? → [#314]
 
 
 #314 Hålet
 
-De kom ut. Och stannade.
+De kom fram till skolgården. Och stannade.
 
 Hålet var ENORMT nu. Halva skolgården var borta. Cykelstället hängde på kanten. Flaggstången hade redan försvunnit.
 
@@ -290,15 +290,11 @@ Hålet var djupt. Väggarna rasade sakta inåt.
 
 De såg sig omkring. Sandlådan var borta. Gungorna var borta.
 
-Men skolan hade fortfarande väggar. Och tak. Och...
+Alla tittade på varandra.
 
-– Vänta, sa någon. Vi HAR ju superkrafter.
+Och då hände något som ingen hade räknat med.
 
-Kunde de använda krafterna för att täppa igen hålet? Lim? Hår? Is? Något annat?
-
-Det var dags att tänka kreativt.
-
-Vad gör klassen? → [#320]
+Vad händer nu? → [#320]
 
 
 #318 Dra upp meteoriten
@@ -321,12 +317,10 @@ De sprang mot hålets kant och tittade ner. Meteoriten låg långt där nere, ka
 
 Men hur når man något tio meter ner i ett bottenlöst hål?
 
-– Vi har ju superkrafter, sa någon.
+Ingen sa något.
 
-De tittade på varandra. Långa armar. Lim. Hår som växer. Eller kanske någon som kan sväva ner?
+Då hördes ett ljud nerifrån hålet.
 
-Det var dags att tänka kreativt.
-
-Vad gör klassen? → [#320]
+Vad händer nu? → [#320]
 
 #320 Slutet

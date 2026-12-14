@@ -211,3 +211,10 @@ Ola in the same batch as the visit. The visit itself (`besok`) stays private.
 The code is a plain word plus two digits: not a secret, only hard to hit by
 mistake. The story text is frozen on the visit (`mallMd`) when the first ending
 is written.
+
+## The class reader looks like a book, and pages are cut by measuring (2026-12-14)
+Ola reads aloud from something that looks like a book, and the old stand-alone book app broke after two pages. The book look now lives in KlassReader instead of in a second tool.
+- Pages are cut by measuring a hidden page (`bokSidor.paginate`), never by CSS columns and scrolling. Columns plus scroll is what made the old app lose count.
+- Writing never happens inside the book. The ending is written in the plain writing surface and can be shown as book pages ("Läs i boken").
+- Wide screens get the book, narrow ones (phones on /klass) keep the plain page. Everything in the book is sized from the book's own width, so 1280x720 looks like 1920x1080.
+- Headings use the system's condensed bold face, not a web font, so the book does not depend on the network in a classroom.

@@ -99,6 +99,7 @@ function Central({ uid }) {
           mall={mall}
           vars={{ klass: klass.klass, larare: klass.larare, skola: visit.skola, stad: visit.stad }}
           startAtEnd={run.atEnd}
+          slut={klass.slut || ''}
           renderEnd={() => <SlutEditor value={klass.slut} onChange={setSlut} sync={sync} kod={klass.kod} />}
           onClose={() => setRun(null)}
         />

@@ -114,7 +114,8 @@
 | storyVars | src/besok/storyVars.js | applyVars / listVars for {{klass}}, {{larare}} ... filled in at display time | → KlassReader |
 | klassMall | src/besok/klassMall.js | parseKlassMall (frontmatter, #NNN scenes, ||| pages, labelled choices), endNodeId, mallVars, checkKlassMall | → mallar, KlassReader |
 | mallar | src/besok/mallar.js + src/besok/mallar/*.md | Templates that ship with the app (Vite glob); end scene must be empty | → klassMall |
-| KlassReader | src/besok/KlassReader.jsx | Projector reader: page by page, numbered choices, end scene as a slot (renderEnd) | → BesokProv |
+| KlassReader | src/besok/KlassReader.jsx | Projector reader: an open book on wide screens (measured pages, spreads), a plain page on narrow ones; numbered choices, end scene as a slot (renderEnd) | → BesokProv, bokSidor |
+| bokSidor | src/besok/bokSidor.js + src/besok/uppslag.jpg | Pure page cutting for the book look: sceneBlocks, paginate(blocks, fits), toSpreads, pageHTML | → KlassReader |
 | BesokProv | src/besok/BesokProv.jsx | Try a template without saving (opened from BesokApp) | → KlassReader |
 | BesokApp | src/besok/BesokApp.jsx | /besok: admin gate, visit list, visit view with classes, SlutEditor (the ending, in KlassReader's end slot) | → useBesok, KlassReader |
 | besokStore | src/besok/besokStore.js | Pure local-first state for visits: putVisit, removeVisit, markSent, mergeRemote, localStorage load/save | → useBesok |
