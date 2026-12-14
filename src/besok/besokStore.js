@@ -2,14 +2,20 @@
 // there is a network. Everything here is plain data in, plain data out, so it
 // can be tested without a browser.
 //
-//   state = { visits: { [id]: visit }, dirty: [id], deleted: [id], synced: [id] }
-//   visit = { id, skola, stad, datum, mallId, klasser: [klass], uppdaterad }
-//   klass = { id, klass, larare, slut }
+//   state = { visits: { [id]: visit }, dirty: [id], deleted: [id], synced: [id], deletedKoder: [kod] }
+//   visit = { id, skola, stad, datum, mallId, mallMd?, klasser: [klass], borttagnaKoder?, uppdaterad }
+//   klass = { id, kod, klass, larare, slut }
+//
+// `kod` is what the class types at olabelin.se/klass. `mallMd` is the story
+// as it was when the first ending was written, so the class keeps the text
+// they heard even if the template is improved later.
+
+import { nyKod } from './kod.js'
 
 export const STORE_KEY = 'vv-besok-v1'
 
 export function emptyState() {
-  return { visits: {}, dirty: [], deleted: [], synced: [] }
+  return { visits: {}, dirty: [], deleted: [], synced: [], deletedKoder: [] }
 }
 
 export function newId() {
@@ -23,12 +29,58 @@ export function today(d = new Date()) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
-export function newKlass() {
-  return { id: newId(), klass: '', larare: '', slut: '' }
+/** Every code in use, so a new one never collides. */
+export function allKoder(state) {
+  return Object.values(state?.visits || {}).flatMap(v => [
+    ...(v.klasser || []).map(k => k.kod),
+    ...(v.borttagnaKoder || []),
+  ]).filter(Boolean).concat(state?.deletedKoder || [])
 }
 
-export function newVisit(mallId = '') {
-  return { id: newId(), skola: '', stad: '', datum: today(), mallId, klasser: [newKlass()], uppdaterad: 0 }
+export function newKlass(taken = []) {
+  return { id: newId(), kod: nyKod(taken), klass: '', larare: '', slut: '' }
+}
+
+export function newVisit(mallId = '', taken = []) {
+  return { id: newId(), skola: '', stad: '', datum: today(), mallId, klasser: [newKlass(taken)], uppdaterad: 0 }
+}
+
+/** Classes from before codes existed get one. Returns the same visit if nothing was missing. */
+export function ensureKoder(visit, taken = []) {
+  if ((visit.klasser || []).every(k => k.kod)) return visit
+  const used = [...taken]
+  return {
+    ...visit,
+    klasser: visit.klasser.map(k => {
+      if (k.kod) return k
+      const kod = nyKod(used)
+      used.push(kod)
+      return { ...k, kod }
+    }),
+  }
+}
+
+/** Take a class out of a visit, remembering its code so the public copy is removed too. */
+export function dropKlass(visit, klassId) {
+  const gone = visit.klasser.find(k => k.id === klassId)
+  return {
+    ...visit,
+    klasser: visit.klasser.filter(k => k.id !== klassId),
+    borttagnaKoder: gone?.kod ? [...(visit.borttagnaKoder || []), gone.kod] : visit.borttagnaKoder || [],
+  }
+}
+
+/** What a class reads at olabelin.se/klass, or null while the class has no name. */
+export function publicKlass(visit, klass, mallMd) {
+  if (!klass.kod || !String(klass.klass || '').trim() || !mallMd) return null
+  return {
+    kod: klass.kod,
+    md: mallMd,
+    vars: { klass: klass.klass, larare: klass.larare, skola: visit.skola, stad: visit.stad },
+    slut: klass.slut || '',
+    datum: visit.datum,
+    uppdaterad: visit.uppdaterad || 0,
+  }
 }
 
 const add = (list, id) => (list.includes(id) ? list : [...list, id])
@@ -47,10 +99,14 @@ export function putVisit(state, visit, now = Date.now()) {
 /** Remove a visit here, and remember to remove it in the cloud too. */
 export function removeVisit(state, id) {
   const visits = { ...state.visits }
+  const gone = visits[id]
   delete visits[id]
+  const wasSent = state.synced.includes(id)
+  const koder = wasSent && gone ? [...(gone.klasser || []).map(k => k.kod), ...(gone.borttagnaKoder || [])].filter(Boolean) : []
   return {
     ...state,
     visits,
+    deletedKoder: [...(state.deletedKoder || []), ...koder],
     dirty: drop(state.dirty, id),
     synced: drop(state.synced, id),
     // Never sent: nothing to remove in the cloud.
@@ -67,6 +123,10 @@ export function markSent(state, id, uppdaterad) {
 
 export function markDeleted(state, id) {
   return { ...state, deleted: drop(state.deleted, id) }
+}
+
+export function markKodDeleted(state, kod) {
+  return { ...state, deletedKoder: drop(state.deletedKoder || [], kod) }
 }
 
 /** Take in what the cloud has. The newer version of each visit wins; unsent
@@ -116,7 +176,7 @@ export function loadState(storage = globalThis.localStorage) {
     const raw = storage?.getItem(STORE_KEY)
     if (!raw) return emptyState()
     const s = JSON.parse(raw)
-    return { ...emptyState(), ...s, visits: s.visits || {} }
+    return { ...emptyState(), ...s, visits: s.visits || {}, deletedKoder: s.deletedKoder || [] }
   } catch {
     return emptyState()
   }

@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.32.0 — Besökscentralen, etapp 3: klassens kod och egen sida — 2026-12-14
+
+### Added
+- Varje klass får en kod av ett lätt ord och två siffror, till exempel TIGER 42. Koden syns vid klassen på besökssidan.
+- Klassens sida `/klass`: skriv koden och läs berättelsen med klassens namn och slut. Ingen inloggning. `olabelin.se/klass` leder dit.
+- Slutbild på projektorn: "Er berättelse finns på olabelin.se/klass", koden i stor text och en QR-kod.
+- Berättelsen låses för besöket när första slutet är skrivet, så klassen behåller texten de hörde även om mallen ändras senare.
+- Tas en klass eller ett besök bort försvinner även klassens sida.
+
 ## v0.31.0 — Besökscentralen, etapp 2: besök, klasser och slutet — 2026-12-14
 
 ### Added

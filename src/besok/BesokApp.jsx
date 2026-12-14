@@ -2,9 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../AuthContext.jsx'
 import { isAdminUid } from '../adminConfig.js'
 import { MALLAR } from './mallar.js'
-import { checkKlassMall } from './klassMall.js'
+import { checkKlassMall, parseKlassMall } from './klassMall.js'
 import { useBesok } from './useBesok.js'
-import { listVisits, newVisit, newKlass, visitTitle, wordCount, today } from './besokStore.js'
+import {
+  listVisits, newVisit, newKlass, visitTitle, wordCount, today, allKoder, ensureKoder, dropKlass as dropKlassFrom,
+} from './besokStore.js'
+import { visaKod, KLASS_SIDA } from './kod.js'
+import KodRuta from './KodRuta.jsx'
 import KlassReader from './KlassReader.jsx'
 import BesokProv from './BesokProv.jsx'
 import './besok.css'
@@ -68,20 +72,34 @@ function Central({ uid }) {
   const visits = useMemo(() => listVisits(state), [state])
   const visit = openId ? state.visits[openId] : null
 
+  // Classes from before codes existed get one the first time they are seen.
+  useEffect(() => {
+    for (const v of Object.values(state.visits)) {
+      const fixed = ensureKoder(v, allKoder(state))
+      if (fixed !== v) { save(fixed); break }
+    }
+  }, [state, save])
+
   if (prov) return <BesokProv onBack={() => setProv(false)} />
 
   if (visit && run) {
     const klass = visit.klasser.find(k => k.id === run.klassId)
-    const mall = MALLAR.find(m => m.id === visit.mallId)
+    const shipped = MALLAR.find(m => m.id === visit.mallId)
+    // Once an ending exists the visit keeps the story as it was read that day.
+    const mall = visit.mallMd ? parseKlassMall(visit.mallMd) : shipped
     if (klass && mall) {
-      const setSlut = slut => save({ ...visit, klasser: visit.klasser.map(k => (k.id === klass.id ? { ...k, slut } : k)) })
+      const setSlut = slut => save({
+        ...visit,
+        mallMd: visit.mallMd || (slut.trim() ? shipped?.md : undefined) || undefined,
+        klasser: visit.klasser.map(k => (k.id === klass.id ? { ...k, slut } : k)),
+      })
       return (
         <KlassReader
           key={klass.id + (run.atEnd ? '-slut' : '')}
           mall={mall}
           vars={{ klass: klass.klass, larare: klass.larare, skola: visit.skola, stad: visit.stad }}
           startAtEnd={run.atEnd}
-          renderEnd={() => <SlutEditor value={klass.slut} onChange={setSlut} sync={sync} />}
+          renderEnd={() => <SlutEditor value={klass.slut} onChange={setSlut} sync={sync} kod={klass.kod} />}
           onClose={() => setRun(null)}
         />
       )
@@ -92,6 +110,7 @@ function Central({ uid }) {
     return (
       <VisitView
         visit={visit}
+        taken={allKoder(state)}
         sync={sync}
         onSave={save}
         onBack={() => setOpenId(null)}
@@ -102,7 +121,7 @@ function Central({ uid }) {
   }
 
   const create = () => {
-    const v = newVisit(MALLAR[0]?.id || '')
+    const v = newVisit(MALLAR[0]?.id || '', allKoder(state))
     save(v)
     setOpenId(v.id)
   }
@@ -137,15 +156,15 @@ function Central({ uid }) {
   )
 }
 
-function VisitView({ visit, sync, onSave, onBack, onRun, onRemove }) {
+function VisitView({ visit, taken, sync, onSave, onBack, onRun, onRemove }) {
   const mall = MALLAR.find(m => m.id === visit.mallId)
   const problems = useMemo(() => (mall ? checkKlassMall(mall) : ['Välj en berättelse.']), [mall])
   const set = patch => onSave({ ...visit, ...patch })
   const setKlass = (id, patch) => set({ klasser: visit.klasser.map(k => (k.id === id ? { ...k, ...patch } : k)) })
-  const addKlass = () => set({ klasser: [...visit.klasser, newKlass()] })
+  const addKlass = () => set({ klasser: [...visit.klasser, newKlass(taken)] })
   const dropKlass = k => {
     if (k.slut.trim() && !window.confirm(`Ta bort ${k.klass || 'klassen'}? Slutet som är skrivet försvinner.`)) return
-    set({ klasser: visit.klasser.filter(x => x.id !== k.id) })
+    onSave(dropKlassFrom(visit, k.id))
   }
   const dropVisit = () => {
     if (window.confirm(`Ta bort besöket ${visitTitle(visit)} med alla klasser och slut?`)) onRemove()
@@ -169,10 +188,11 @@ function VisitView({ visit, sync, onSave, onBack, onRun, onRemove }) {
             <input type="date" value={visit.datum} onChange={e => set({ datum: e.target.value })} /></label>
         </div>
         <label className="bp-field"><span>Berättelse</span>
-          <select value={visit.mallId} onChange={e => set({ mallId: e.target.value })}>
+          <select value={visit.mallId} disabled={!!visit.mallMd} onChange={e => set({ mallId: e.target.value })}>
             {MALLAR.map(m => <option key={m.id} value={m.id}>{m.titel || m.id}</option>)}
           </select>
         </label>
+        {visit.mallMd && <p className="bp-hint">Berättelsen är låst för det här besöket, eftersom ett slut är skrivet.</p>}
         {problems.length > 0 && <ul className="bp-warn">{problems.map((p, i) => <li key={i}>{p}</li>)}</ul>}
 
         <h2 className="bc-h2">Klasser</h2>
@@ -197,6 +217,7 @@ function VisitView({ visit, sync, onSave, onBack, onRun, onRemove }) {
                     {ord ? 'Skriv vidare på slutet' : 'Skriv slutet'}
                   </button>
                   <span className="bc-ord">{ord ? `Slutet: ${ord} ord` : 'Inget slut ännu'}</span>
+                  {klar && k.kod && <span className="bc-kod" title={`Klassen skriver koden på ${KLASS_SIDA}`}>Kod: <strong>{visaKod(k.kod)}</strong></span>}
                 </div>
               </div>
             )
@@ -214,7 +235,7 @@ function VisitView({ visit, sync, onSave, onBack, onRun, onRemove }) {
 
 // The class's ending, written on the projector. Saved on this computer at
 // every keystroke and sent to the cloud a moment later.
-function SlutEditor({ value, onChange, sync }) {
+function SlutEditor({ value, onChange, sync, kod }) {
   const [text, setText] = useState(value || '')
   const [show, setShow] = useState(false)
   const ta = useRef(null)
@@ -236,6 +257,7 @@ function SlutEditor({ value, onChange, sync }) {
         <div className="bc-slut-bar">
           <button className="kr-btn" onClick={() => setShow(false)}>Skriv vidare</button>
         </div>
+        {kod && <KodRuta kod={kod} />}
       </div>
     )
   }
@@ -250,7 +272,7 @@ function SlutEditor({ value, onChange, sync }) {
         onChange={e => { setText(e.target.value); onChange(e.target.value) }}
       />
       <div className="bc-slut-bar">
-        <button className="kr-btn" onClick={() => setShow(true)}>Visa som färdig text</button>
+        <button className="kr-btn" onClick={() => setShow(true)}>Visa färdig text och klassens kod</button>
         <span className="bc-ord">{wordCount(text)} ord</span>
         <SyncBadge sync={sync} />
       </div>

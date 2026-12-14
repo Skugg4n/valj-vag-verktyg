@@ -120,6 +120,10 @@
 | besokStore | src/besok/besokStore.js | Pure local-first state for visits: putVisit, removeVisit, markSent, mergeRemote, localStorage load/save | → useBesok |
 | besokSync | src/besok/besokSync.js | Firestore `besok` collection: pullVisits (server only), pushVisit, deleteVisit, with timeout | → useBesok |
 | useBesok | src/besok/useBesok.js | Hook: save locally at once, debounce to cloud, retry on `online` and every 20 s | → BesokApp |
+| kod | src/besok/kod.js | Class codes: word list, nyKod, normKod, visaKod, klassUrl | → besokStore, KodRuta, KlassSida |
+| KodRuta | src/besok/KodRuta.jsx | End slide on the projector: address, code, QR (qrcode-generator) | → BesokApp |
+| KlassSida | src/besok/KlassSida.jsx | /klass and /klass/<kod>: public, no login, reads `klass/{kod}` and shows it in KlassReader | → besokSync, KlassReader |
+| olabelin.se/klass | ~/Projects/olabelin-start-site/klass/index.html | Static code box on olabelin.se that forwards to verkstaden.olabelin.se/klass/<kod>. Deploy: `python3 deploy.py klass klass` | → KlassSida |
 | besokStore.test | src/__tests__/besokStore.test.js | Merge rules, unsent work, deletions, storage round trip | → besokStore |
 | klassMall.test | src/__tests__/klassMall.test.js | Variables, parser, checks, shipped templates, /besok route | → klassMall, storyVars |
 

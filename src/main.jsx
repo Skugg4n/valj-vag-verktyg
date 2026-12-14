@@ -11,6 +11,7 @@ const PublicReader = lazy(() => import('./PublicReader.jsx'))
 const PublicRead = lazy(() => import('./PublicRead.jsx'))
 const AdminApp = lazy(() => import('./AdminApp.jsx'))
 const BesokApp = lazy(() => import('./besok/BesokApp.jsx'))
+const KlassSida = lazy(() => import('./besok/KlassSida.jsx'))
 
 class ErrorBoundary extends Component {
   constructor(props) {
@@ -59,6 +60,13 @@ function Root() {
     return (
       <Suspense fallback={fallback}>
         <PublicReader shareId={route.shareId} />
+      </Suspense>
+    )
+  }
+  if (route.name === 'klass') {
+    return (
+      <Suspense fallback={fallback}>
+        <KlassSida kod={route.kod} />
       </Suspense>
     )
   }

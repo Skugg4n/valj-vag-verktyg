@@ -67,6 +67,15 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // What a class reads afterwards at olabelin.se/klass: the story, the
+    // class's names and its ending, under an easy code ("tiger42"). Anyone
+    // who has the code may open it; nobody can list the codes; only Ola writes.
+    match /klass/{kod} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow write: if isAdmin();
+    }
+
     // Pseudonymous analytics event log (append-only). Anyone signed in (incl.
     // anonymous) may create an event attributed to their own uid. Only the
     // admin may read/enumerate or clean up. No updates.

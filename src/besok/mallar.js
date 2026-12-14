@@ -5,5 +5,5 @@ import { parseKlassMall } from './klassMall.js'
 const files = import.meta.glob('./mallar/*.md', { query: '?raw', import: 'default', eager: true })
 
 export const MALLAR = Object.entries(files)
-  .map(([path, md]) => ({ id: path.replace(/^.*\/|\.md$/g, ''), ...parseKlassMall(md) }))
+  .map(([path, md]) => ({ id: path.replace(/^.*\/|\.md$/g, ''), md, ...parseKlassMall(md) }))
   .sort((a, b) => a.titel.localeCompare(b.titel, 'sv'))

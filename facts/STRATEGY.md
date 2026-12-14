@@ -202,3 +202,12 @@ last-write-wins is enough: one author, one computer. The template is referenced
 by id, not copied, so text fixes reach a visit that is already set up; the copy
 a class reads afterwards is frozen when it is published (next step). The global
 Firestore cache setting is left alone so the workshop is not affected.
+
+## A class reads a public copy under its code (2026-12-14)
+
+`klass/{kod}` holds what a class may see: the story text, its four names and
+its ending. Open to anyone with the code (get), not listable, written only by
+Ola in the same batch as the visit. The visit itself (`besok`) stays private.
+The code is a plain word plus two digits: not a secret, only hard to hit by
+mistake. The story text is frozen on the visit (`mallMd`) when the first ending
+is written.

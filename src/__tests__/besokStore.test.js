@@ -95,3 +95,75 @@ describe('besokStore', () => {
     expect(today(new Date(2027, 1, 3))).toBe('2027-02-03')
   })
 })
+
+import { normKod, visaKod, arKod, nyKod, ORD, klassUrl } from '../besok/kod.js'
+import { newKlass, ensureKoder, dropKlass, publicKlass, allKoder, markKodDeleted } from '../besok/besokStore.js'
+import { parseRoute } from '../routing.js'
+
+describe('class codes', () => {
+  test('however the class types it, it is the same code', () => {
+    expect(normKod(' Tiger 42 ')).toBe('tiger42')
+    expect(normKod('TIGER-42')).toBe('tiger42')
+    expect(visaKod('tiger42')).toBe('TIGER 42')
+    expect(arKod('tiger42')).toBe(true)
+    expect(arKod('tiger')).toBe(false)
+    expect(klassUrl('Tiger 42')).toBe('https://olabelin.se/klass/?kod=tiger42')
+  })
+
+  test('words are plain: a to z, short, no doubles', () => {
+    expect(ORD.length).toBeGreaterThan(70)
+    for (const w of ORD) expect(w).toMatch(/^[a-z]{2,8}$/)
+    expect(new Set(ORD).size).toBe(ORD.length)
+  })
+
+  test('a new code is valid and never one that is taken', () => {
+    const taken = []
+    for (let i = 0; i < 300; i++) {
+      const k = nyKod(taken)
+      expect(arKod(k)).toBe(true)
+      expect(taken).not.toContain(k)
+      taken.push(k)
+    }
+    expect(nyKod(['tiger10'], () => 0)).toBe('tiger11')
+  })
+
+  test('old classes get a code, classes with one keep it', () => {
+    const visit = v('a', { klasser: [{ id: '1', kod: 'panda12', klass: '2A', larare: '', slut: '' }, { id: '2', klass: '2B', larare: '', slut: '' }] })
+    const fixed = ensureKoder(visit, ['panda12'])
+    expect(fixed.klasser[0].kod).toBe('panda12')
+    expect(arKod(fixed.klasser[1].kod)).toBe(true)
+    expect(ensureKoder(fixed)).toBe(fixed)
+    expect(arKod(newKlass().kod)).toBe(true)
+  })
+
+  test('a removed class leaves its code behind so the public copy goes too', () => {
+    const visit = v('a', { klasser: [{ id: '1', kod: 'panda12', klass: '2A', larare: '', slut: '' }] })
+    const after = dropKlass(visit, '1')
+    expect(after.klasser).toEqual([])
+    expect(after.borttagnaKoder).toEqual(['panda12'])
+    expect(allKoder({ visits: { a: after } })).toContain('panda12')
+  })
+
+  test('a removed visit that reached the cloud takes its public copies with it', () => {
+    const visit = v('a', { klasser: [{ id: '1', kod: 'panda12', klass: '2A', larare: '', slut: '' }], borttagnaKoder: ['katt33'] })
+    let s = markSent(putVisit(emptyState(), visit, 1), 'a', 1)
+    s = removeVisit(s, 'a')
+    expect(s.deletedKoder.sort()).toEqual(['katt33', 'panda12'])
+    expect(markKodDeleted(s, 'katt33').deletedKoder).toEqual(['panda12'])
+  })
+
+  test('only a named class is published, with names and ending but nothing else', () => {
+    const visit = v('a', { uppdaterad: 9 })
+    expect(publicKlass(visit, { id: '1', kod: 'panda12', klass: ' ', larare: '', slut: '' }, 'md')).toBeNull()
+    expect(publicKlass(visit, { id: '1', kod: 'panda12', klass: '4B', larare: 'Åsa', slut: 'Slut.' }, '#300 X')).toEqual({
+      kod: 'panda12', md: '#300 X', slut: 'Slut.', datum: '2027-02-10', uppdaterad: 9,
+      vars: { klass: '4B', larare: 'Åsa', skola: 'Skolan', stad: 'Gnesta' },
+    })
+  })
+
+  test('routes', () => {
+    expect(parseRoute('/klass')).toEqual({ name: 'klass', kod: '' })
+    expect(parseRoute('/klass/tiger42')).toEqual({ name: 'klass', kod: 'tiger42' })
+    expect(parseRoute('/klass/', 'verkstaden.olabelin.se')).toEqual({ name: 'klass', kod: '' })
+  })
+})

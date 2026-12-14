@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  loadState, saveState, putVisit, removeVisit, markSent, markDeleted, mergeRemote,
+  loadState, saveState, putVisit, removeVisit, markSent, markDeleted, markKodDeleted, mergeRemote, publicKlass,
 } from './besokStore.js'
-import { pullVisits, pushVisit, deleteVisit } from './besokSync.js'
+import { pullVisits, pushVisit, deleteVisit, deleteKlass } from './besokSync.js'
+import { MALLAR } from './mallar.js'
+
+const mallMdFor = visit => visit.mallMd || MALLAR.find(m => m.id === visit.mallId)?.md || ''
 
 // Visits live in this browser first (every change is written to the computer
 // at once) and are sent to the cloud a moment later. Without a network the
@@ -24,18 +27,23 @@ export function useBesok(uid) {
 
   const flush = useCallback(async () => {
     if (!uid || busy.current) return
-    const { dirty, deleted, visits } = ref.current
-    if (!dirty.length && !deleted.length) { setSync(s => (s === 'saving' ? 'saved' : s)); return }
+    const { dirty, deleted, visits, deletedKoder = [] } = ref.current
+    if (!dirty.length && !deleted.length && !deletedKoder.length) { setSync(s => (s === 'saving' ? 'saved' : s)); return }
     busy.current = true
     setSync('saving')
     let ok = true
     for (const id of deleted) {
       try { await deleteVisit(id); apply(s => markDeleted(s, id)) } catch { ok = false }
     }
+    for (const kod of deletedKoder) {
+      try { await deleteKlass(kod); apply(s => markKodDeleted(s, kod)) } catch { ok = false }
+    }
     for (const id of dirty) {
       const v = visits[id]
       if (!v) continue
-      try { await pushVisit(v, uid); apply(s => markSent(s, id, v.uppdaterad)) } catch { ok = false }
+      const md = mallMdFor(v)
+      const publics = v.klasser.map(k => publicKlass(v, k, md)).filter(Boolean)
+      try { await pushVisit(v, uid, publics); apply(s => markSent(s, id, v.uppdaterad)) } catch { ok = false }
     }
     busy.current = false
     if (!ok) { setSync('offline'); return }

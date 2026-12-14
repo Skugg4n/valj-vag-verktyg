@@ -7,6 +7,9 @@ export function parseRoute(pathname, hostname = '') {
   if (read) return { name: 'read', shareId: read[1] }
   // Visit centre (author visits): class stories with the class's names filled in.
   if (/^\/besok(\/|$)/.test(pathname)) return { name: 'besok' }
+  // A class's own story, opened with its code. No login.
+  const klass = pathname.match(/^\/klass(?:\/([^/]*))?\/?$/)
+  if (klass) return { name: 'klass', kod: klass[1] || '' }
   // Admin dashboard — reachable on any host; gated client-side to the admin uid.
   if (/^\/admin(\/|$)/.test(pathname)) return { name: 'admin' }
   // Dedicated workshop subdomain (verkstad. or verkstaden.): everything that

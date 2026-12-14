@@ -1,6 +1,6 @@
 // Cloud side of the visit centre: one document per visit in `besok`, readable
 // and writable by Ola only (firestore.rules).
-import { collection, doc, setDoc, deleteDoc, getDocsFromServer } from 'firebase/firestore'
+import { collection, doc, deleteDoc, getDoc, getDocsFromServer, writeBatch } from 'firebase/firestore'
 import { db } from '../firebase.js'
 
 const TIMEOUT = 8000
@@ -21,8 +21,25 @@ export async function pullVisits() {
   return snap.docs.map(d => ({ ...d.data(), id: d.id }))
 }
 
-export function pushVisit(visit, uid) {
-  return withTimeout(setDoc(doc(db, 'besok', visit.id), { ...visit, ownerUid: uid }))
+// One step: the visit, each named class's public copy (`klass/{kod}`, what
+// the class reads with its code), and the copies of classes taken out.
+export function pushVisit(visit, uid, publics = []) {
+  const batch = writeBatch(db)
+  batch.set(doc(db, 'besok', visit.id), { ...visit, ownerUid: uid })
+  for (const p of publics) batch.set(doc(db, 'klass', p.kod), { ...p, ownerUid: uid })
+  const live = new Set(publics.map(p => p.kod))
+  for (const kod of visit.borttagnaKoder || []) if (!live.has(kod)) batch.delete(doc(db, 'klass', kod))
+  return withTimeout(batch.commit())
+}
+
+export function deleteKlass(kod) {
+  return withTimeout(deleteDoc(doc(db, 'klass', kod)))
+}
+
+/** For the class's own page: the story behind a code, or null. No login needed. */
+export async function fetchKlass(kod) {
+  const snap = await withTimeout(getDoc(doc(db, 'klass', kod)))
+  return snap.exists() ? snap.data() : null
 }
 
 export function deleteVisit(id) {

@@ -75,3 +75,19 @@
 .bc-slut { display: block; box-sizing: border-box; width: 100%; min-height: 9em; font: inherit; line-height: inherit; color: inherit; background: #fff; border: 2px solid rgba(0,0,0,.15); border-radius: 12px; padding: .5em .6em; resize: none; overflow: hidden; }
 .bc-slut:focus { outline: none; border-color: #171512; }
 .bc-slut-bar { display: flex; align-items: center; gap: 14px; margin-top: .6em; font-size: 14px; }
+
+/* Codes: on the visit page, on the projector, and the class's own page. */
+.bc-kod { font: 400 14px system-ui, sans-serif; margin-left: auto; background: #fff; border-radius: 8px; padding: 6px 10px; letter-spacing: .02em; }
+.bc-kod strong { font-weight: 800; letter-spacing: .06em; }
+.bc-kodruta { display: flex; align-items: center; justify-content: space-between; gap: 1.2em; margin-top: 1.6em; background: #171512; color: #fff; border-radius: 18px; padding: 1em 1.2em; font-family: system-ui, sans-serif; }
+.bc-kodruta-rad { font-size: .55em; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: .65; }
+.bc-kodruta-adress { font-size: 1.15em; font-weight: 800; letter-spacing: -.01em; margin-bottom: .5em; }
+.bc-kodruta-kod { font-size: 1.9em; font-weight: 900; letter-spacing: .04em; line-height: 1.05; color: #FFD23F; }
+.bc-kodruta-qr { flex: none; width: 5.2em; background: #fff; border-radius: 10px; padding: .35em; line-height: 0; }
+.bc-kodruta-qr svg { width: 100%; height: auto; display: block; }
+.ks-card { width: min(100%, 480px); text-align: center; margin-top: 8vh; }
+.ks-input { display: block; box-sizing: border-box; width: 100%; font: 800 34px system-ui, sans-serif; letter-spacing: .06em; text-align: center; text-transform: uppercase; padding: 16px 12px; border: 2px solid rgba(0,0,0,.2); border-radius: 12px; margin: 0 0 14px; color: inherit; background: #fff; }
+.ks-input:focus { outline: none; border-color: #121110; }
+.ks-input::placeholder { color: rgba(0,0,0,.2); }
+.ks-card .bp-go { width: 100%; }
+.ks-msg { margin: 14px 0 0; font-size: 15px; color: #9A5B00; }
