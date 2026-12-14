@@ -218,3 +218,6 @@ Ola reads aloud from something that looks like a book, and the old stand-alone b
 - Writing never happens inside the book. The ending is written in the plain writing surface and can be shown as book pages ("Läs i boken").
 - Wide screens get the book, narrow ones (phones on /klass) keep the plain page. Everything in the book is sized from the book's own width, so 1280x720 looks like 1920x1080.
 - Headings use the system's condensed bold face, not a web font, so the book does not depend on the network in a classroom.
+
+### 2026-12-14: boken följer originalappen (v0.33.1)
+Bokläget i KlassReader ska ha samma form som gamla bokappen (appen-boken): mörk bakgrund, uppslaget fyller skärmen, text på 15 % / 19 %, Georgia och Oswald, toning mellan uppslag, dold meny. Slutet skrivs i boken (BokSkriv, spalter som flyttas ett helt uppslag i taget efter markören). Koden visas som egen helskärmsbild med bara adress, kod och QR. Avvik inte från originalets form utan att Ola bett om det.

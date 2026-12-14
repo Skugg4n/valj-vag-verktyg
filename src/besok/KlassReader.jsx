@@ -11,7 +11,7 @@ import './besok.css'
 //
 // The end scene is a slot (`renderEnd`) so that how a visit finishes can
 // differ: written live today, something else on a library visit tomorrow.
-// Writing happens on the plain page, never inside the book.
+// On a wide screen the ending is written inside the book itself (`onSlut`).
 
 const COVER = 'omslag'
 const BOOK_QUERY = '(min-width: 900px) and (min-height: 480px) and (min-aspect-ratio: 5/4)'
@@ -30,7 +30,85 @@ function useBookScreen() {
   return wide
 }
 
-export default function KlassReader({ mall, vars: varsIn, slut = '', renderEnd, startAtEnd = false, onClose }) {
+// The ending, written straight into the book. The text flows in columns the
+// size of a page; the clip shows two of them and is moved one whole spread at
+// a time, always to the spread the caret is in, so page and counter stay in step.
+function BokSkriv({ title, value, onChange, onBack, canBack }) {
+  const clip = useRef(null)
+  const ed = useRef(null)
+  const [nr, setNr] = useState({ n: 0, of: 1 })
+  const step = () => {
+    const c = clip.current
+    const g = getComputedStyle(c).columnGap
+    const gap = (parseFloat(g) || 0) * (g.endsWith('%') ? c.clientWidth / 100 : 1)
+    return c.clientWidth + gap
+  }
+  const go = n => {
+    const c = clip.current
+    if (!c) return
+    const st = step()
+    const of = Math.max(1, Math.round((c.scrollWidth + (st - c.clientWidth)) / st))
+    const to = Math.max(0, Math.min(of - 1, n))
+    if (Math.abs(c.scrollLeft - to * st) > 0.5) c.scrollLeft = to * st
+    setNr(prev => (prev.n === to && prev.of === of ? prev : { n: to, of }))
+  }
+  const current = () => Math.round(clip.current.scrollLeft / step())
+  const follow = () => {
+    const c = clip.current
+    if (!c) return
+    const sel = window.getSelection()
+    let rect = null
+    if (sel && sel.rangeCount && ed.current.contains(sel.anchorNode)) {
+      const r = sel.getRangeAt(0).cloneRange()
+      r.collapse(false)
+      rect = r.getClientRects()[0] || null
+    }
+    if (rect) go(Math.floor((rect.left - c.getBoundingClientRect().left + c.scrollLeft + 1) / step()))
+    else {
+      // No caret box (an empty line): trust where the browser scrolled to.
+      const at = c.scrollLeft / step()
+      go(at > nr.n ? Math.ceil(at - 0.01) : Math.floor(at + 0.01))
+    }
+  }
+  useLayoutEffect(() => {
+    const e = ed.current
+    e.textContent = value || ''
+    e.focus()
+    const sel = window.getSelection()
+    sel.selectAllChildren(e)
+    sel.collapseToEnd()
+    follow()
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => go(current())) : null
+    ro?.observe(clip.current)
+    return () => ro?.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const editable = typeof CSS !== 'undefined' && CSS.supports?.('-webkit-user-modify', 'read-write-plaintext-only') ? 'plaintext-only' : 'true'
+  return (
+    <>
+      <div className="kb-write kb-fade" ref={clip} onScroll={() => go(current())}>
+        <h1 className="kb-title">{title}</h1>
+        <div
+          ref={ed}
+          className="kb-edit"
+          contentEditable={editable}
+          suppressContentEditableWarning
+          spellCheck={false}
+          data-placeholder="Börja skriv här..."
+          onInput={() => { onChange(ed.current.innerText.replace(/\n$/, '')); follow() }}
+          onKeyUp={follow}
+          onClick={follow}
+          onPaste={e => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')) }}
+        />
+      </div>
+      {(nr.n > 0 || canBack) && <button className="kb-arrow kb-prev" onClick={() => (nr.n > 0 ? go(nr.n - 1) : onBack())} aria-label="Tillbaka">←</button>}
+      {nr.n < nr.of - 1 && <button className="kb-arrow kb-next" onClick={() => go(nr.n + 1)} aria-label="Vidare">→</button>}
+      {nr.of > 1 && <div className="kb-nr">{nr.n + 1} / {nr.of}</div>}
+    </>
+  )
+}
+
+export default function KlassReader({ mall, vars: varsIn, slut = '', renderEnd, onSlut, endBar, endCard, startAtEnd = false, onClose }) {
   // Callers hand in a fresh object every render: keep one per set of values.
   const varsKey = JSON.stringify(varsIn || {})
   const vars = useMemo(() => JSON.parse(varsKey), [varsKey])
@@ -49,9 +127,11 @@ export default function KlassReader({ mall, vars: varsIn, slut = '', renderEnd, 
   const isCover = pos.id === COVER
   const node = isCover ? null : byId.get(pos.id)
   const isEnd = !!node && node.id === endId
-  const [endInBook, setEndInBook] = useState(false) // the written ending, shown as book pages
-  const writing = isEnd && !!renderEnd && !(endInBook && wide)
+  const [card, setCard] = useState(false) // the class code, shown over the book
+  const inBook = isEnd && wide && !!onSlut // the ending is written inside the book
+  const writing = isEnd && !!renderEnd && !inBook
   const book = wide && !writing
+  useEffect(() => { if (!isEnd) setCard(false) }, [isEnd])
   const t = s => applyVars(s, vars)
   const choices = node && !isEnd ? node.choices : []
   const by = vars.klass ? `av ${vars.klass} & Ola Belin` : 'av Ola Belin'
@@ -141,11 +221,10 @@ export default function KlassReader({ mall, vars: varsIn, slut = '', renderEnd, 
       <button className="kr-btn" onClick={back} disabled={!trail.length}>← Tillbaka</button>
       <button className="kr-btn" onClick={restart}>↺ Börja om</button>
       {endId && !isEnd && <button className="kr-btn" onClick={() => move({ id: endId, page: 0 })}>Till slutet</button>}
-      {isEnd && renderEnd && wide && (
-        <button className="kr-btn" onClick={() => { setEndInBook(v => !v); setPos(p => ({ ...p, page: 0 })) }}>
-          {endInBook ? 'Skriv vidare' : 'Läs i boken'}
-        </button>
+      {inBook && endCard && (
+        <button className="kr-btn" onClick={() => setCard(v => !v)}>{card ? 'Skriv vidare' : 'Visa klassens kod'}</button>
       )}
+      {inBook && endBar}
       <span className="kr-spacer" />
       <span className="kr-where">{t(mall.titel)}{vars.klass ? ` · ${vars.klass}` : ''}</span>
       <button className="kr-btn" onClick={smaller} aria-label="Mindre text">A−</button>
@@ -165,14 +244,21 @@ export default function KlassReader({ mall, vars: varsIn, slut = '', renderEnd, 
         {bar}
         <div className="kb-stage">
           <div className="kb-book" ref={bookRef}>
-            <div className="kb-page kb-left" onClick={onPageClick} dangerouslySetInnerHTML={{ __html: left }} />
-            <div className="kb-page kb-right" onClick={onPageClick} dangerouslySetInnerHTML={{ __html: right }} />
+            {inBook ? (
+              <BokSkriv key={pos.id} title={t(node.title)} value={slut} onChange={onSlut} onBack={back} canBack={trail.length > 0} />
+            ) : (
+              <>
+                <div key={`l-${pos.id}-${page}`} className="kb-page kb-left kb-fade" onClick={onPageClick} dangerouslySetInnerHTML={{ __html: left }} />
+                <div key={`r-${pos.id}-${page}`} className="kb-page kb-right kb-fade" onClick={onPageClick} dangerouslySetInnerHTML={{ __html: right }} />
+                {trail.length > 0 && <button className="kb-arrow kb-prev" onClick={back} aria-label="Tillbaka">←</button>}
+                {canNext && <button className="kb-arrow kb-next" onClick={nextPage} aria-label="Vidare">→</button>}
+                {count > 1 && <div className="kb-nr">{page + 1} / {count}</div>}
+              </>
+            )}
             <div className="kb-page kb-left kb-measure" ref={measureRef} aria-hidden="true" />
-            {trail.length > 0 && <button className="kb-arrow kb-prev" onClick={back} aria-label="Tillbaka">←</button>}
-            {canNext && <button className="kb-arrow kb-next" onClick={nextPage} aria-label="Vidare">→</button>}
-            {count > 1 && <div className="kb-nr">{page + 1} / {count}</div>}
           </div>
         </div>
+        {inBook && card && endCard && <div className="kb-card" onClick={() => setCard(false)}>{endCard}</div>}
       </div>
     )
   }

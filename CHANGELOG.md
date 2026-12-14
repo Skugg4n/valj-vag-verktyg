@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.33.1 — Besökscentralen: boken följer originalappen — 2026-12-14
+
+### Changed
+- Boken har samma form som den gamla bokappen: mörk bakgrund, uppslaget fyller skärmen, samma marginaler, Georgia i texten och Oswald i rubriker och val, mjuk toning mellan uppslag. Pilar och sidnummer sitter som i originalet.
+- Menyn är dold i bokläget och visas när muspekaren förs till skärmens överkant.
+- Slutet skrivs direkt i boken och fortsätter över nya uppslag. Uppslaget följer markören. Knappen "Läs i boken" är borttagen.
+- Klassens kod visas som en egen helskärmsbild med bara adress, kod och QR-kod, centrerat.
+
 ## v0.33.0 — Besökscentralen: läsaren ser ut som en bok — 2026-12-14
 
 ### Added

@@ -101,6 +101,9 @@ function Central({ uid }) {
           startAtEnd={run.atEnd}
           slut={klass.slut || ''}
           renderEnd={() => <SlutEditor value={klass.slut} onChange={setSlut} sync={sync} kod={klass.kod} />}
+          onSlut={setSlut}
+          endBar={<><span className="bc-ord">{wordCount(klass.slut || '')} ord</span><SyncBadge sync={sync} /></>}
+          endCard={klass.kod ? <KodRuta kod={klass.kod} /> : null}
           onClose={() => setRun(null)}
         />
       )

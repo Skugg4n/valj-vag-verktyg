@@ -12,12 +12,8 @@ export default function KodRuta({ kod }) {
   }, [kod])
   return (
     <aside className="bc-kodruta">
-      <div className="bc-kodruta-text">
-        <div className="bc-kodruta-rad">Er berättelse finns på</div>
-        <div className="bc-kodruta-adress">{KLASS_SIDA}</div>
-        <div className="bc-kodruta-rad">Kod</div>
-        <div className="bc-kodruta-kod">{visaKod(kod)}</div>
-      </div>
+      <div className="bc-kodruta-adress">{KLASS_SIDA}</div>
+      <div className="bc-kodruta-kod">{visaKod(kod)}</div>
       <div className="bc-kodruta-qr" aria-label="QR-kod till klassens berättelse" dangerouslySetInnerHTML={{ __html: svg }} />
     </aside>
   )
