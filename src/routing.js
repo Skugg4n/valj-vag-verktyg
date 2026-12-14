@@ -5,6 +5,8 @@ export function parseRoute(pathname, hostname = '') {
   if (play) return { name: 'play', shareId: play[1] }
   const read = pathname.match(/^\/las\/([^/]+)\/?$/)
   if (read) return { name: 'read', shareId: read[1] }
+  // Visit centre (author visits): class stories with the class's names filled in.
+  if (/^\/besok(\/|$)/.test(pathname)) return { name: 'besok' }
   // Admin dashboard — reachable on any host; gated client-side to the admin uid.
   if (/^\/admin(\/|$)/.test(pathname)) return { name: 'admin' }
   // Dedicated workshop subdomain (verkstad. or verkstaden.): everything that

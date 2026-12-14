@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.30.0 (2026-12-14)
+Besökscentralen, etapp 1: klassberättelser med variabler.
+- Ny sida `/besok`: välj klassberättelse, skriv in klass, lärare, skola och stad, och läs den med namnen ifyllda. Inget sparas ännu.
+- Klassberättelsernas eget format läses direkt: sidbrytningar (`|||`), val med egen text (`Text? → [#302]`), tom slutscen.
+- Läsare för projektor: en sida i taget, piltangenter, 1 2 3 för val, textstorlek med + och −.
+- Mallarna Super och Kom nu! följer med appen, med tom slutscen. Test stoppar en mall som innehåller en klass slut eller namn.
+- Kontroll av mallen: trasiga val, scener som inte nås, saknad slutscen.
+
 ## v0.29.1 — Scennummer och hopplista i enkla läsversionen — 2026-09-30
 
 ### Changed

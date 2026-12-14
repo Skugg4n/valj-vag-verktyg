@@ -189,3 +189,6 @@ Beslut 2026-09-10: lagringen behålls som den är. Topplisten får en tydlig
 3. Basic får ett eget "rökprov" som körs före varje deploy: öppna verkstaden,
    skapa scen, koppla, dela, öppna delningslänken utloggad.
 4. Ola testar varje steg på en förhandsadress innan master.
+
+## Besökscentralen lives beside the workshop, not inside it (2026-12-14)
+Class stories for author visits need labelled choices (two may lead to the same scene) and page breaks, which the `[#NNN]` workshop format does not have. They get their own parser, reader and (from stage 2) their own Firestore collection. Variables are applied at display time and never written into a template. The end scene is a slot in the reader, because how a visit ends will differ between schools and libraries.

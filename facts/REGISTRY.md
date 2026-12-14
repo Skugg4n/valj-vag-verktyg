@@ -105,6 +105,19 @@
 | BookReader.css | src/BookReader.css | Book-spread player styling | → BookReader |
 | book-spread.jpg | src/assets/book-spread.jpg | Self-hosted open-book background image | → BookReader |
 
+## Besökscentralen (author visits)
+> Class stories for Ola's school visits, at `/besok`. Own format and reader,
+> kept apart from the workshop so neither can break the other.
+
+| Name | Path | Description | Related |
+|------|------|-------------|---------|
+| storyVars | src/besok/storyVars.js | applyVars / listVars for {{klass}}, {{larare}} ... filled in at display time | → KlassReader |
+| klassMall | src/besok/klassMall.js | parseKlassMall (frontmatter, #NNN scenes, ||| pages, labelled choices), endNodeId, mallVars, checkKlassMall | → mallar, KlassReader |
+| mallar | src/besok/mallar.js + src/besok/mallar/*.md | Templates that ship with the app (Vite glob); end scene must be empty | → klassMall |
+| KlassReader | src/besok/KlassReader.jsx | Projector reader: page by page, numbered choices, end scene as a slot (renderEnd) | → BesokProv |
+| BesokProv | src/besok/BesokProv.jsx | /besok: pick template, fill in the class, read. Nothing saved yet | → KlassReader |
+| klassMall.test | src/__tests__/klassMall.test.js | Variables, parser, checks, shipped templates, /besok route | → klassMall, storyVars |
+
 ## Tests
 | Name | Path | Description | Related |
 |------|------|-------------|---------|
