@@ -10,7 +10,7 @@ const WorkshopApp = lazy(() => import('./WorkshopApp.jsx'))
 const PublicReader = lazy(() => import('./PublicReader.jsx'))
 const PublicRead = lazy(() => import('./PublicRead.jsx'))
 const AdminApp = lazy(() => import('./AdminApp.jsx'))
-const BesokProv = lazy(() => import('./besok/BesokProv.jsx'))
+const BesokApp = lazy(() => import('./besok/BesokApp.jsx'))
 
 class ErrorBoundary extends Component {
   constructor(props) {
@@ -64,9 +64,11 @@ function Root() {
   }
   if (route.name === 'besok') {
     return (
-      <Suspense fallback={fallback}>
-        <BesokProv />
-      </Suspense>
+      <AuthProvider>
+        <Suspense fallback={fallback}>
+          <BesokApp />
+        </Suspense>
+      </AuthProvider>
     )
   }
   if (route.name === 'workshop') {

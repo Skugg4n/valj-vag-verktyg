@@ -115,7 +115,12 @@
 | klassMall | src/besok/klassMall.js | parseKlassMall (frontmatter, #NNN scenes, ||| pages, labelled choices), endNodeId, mallVars, checkKlassMall | → mallar, KlassReader |
 | mallar | src/besok/mallar.js + src/besok/mallar/*.md | Templates that ship with the app (Vite glob); end scene must be empty | → klassMall |
 | KlassReader | src/besok/KlassReader.jsx | Projector reader: page by page, numbered choices, end scene as a slot (renderEnd) | → BesokProv |
-| BesokProv | src/besok/BesokProv.jsx | /besok: pick template, fill in the class, read. Nothing saved yet | → KlassReader |
+| BesokProv | src/besok/BesokProv.jsx | Try a template without saving (opened from BesokApp) | → KlassReader |
+| BesokApp | src/besok/BesokApp.jsx | /besok: admin gate, visit list, visit view with classes, SlutEditor (the ending, in KlassReader's end slot) | → useBesok, KlassReader |
+| besokStore | src/besok/besokStore.js | Pure local-first state for visits: putVisit, removeVisit, markSent, mergeRemote, localStorage load/save | → useBesok |
+| besokSync | src/besok/besokSync.js | Firestore `besok` collection: pullVisits (server only), pushVisit, deleteVisit, with timeout | → useBesok |
+| useBesok | src/besok/useBesok.js | Hook: save locally at once, debounce to cloud, retry on `online` and every 20 s | → BesokApp |
+| besokStore.test | src/__tests__/besokStore.test.js | Merge rules, unsent work, deletions, storage round trip | → besokStore |
 | klassMall.test | src/__tests__/klassMall.test.js | Variables, parser, checks, shipped templates, /besok route | → klassMall, storyVars |
 
 ## Tests

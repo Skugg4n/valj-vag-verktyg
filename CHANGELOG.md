@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.31.0 — Besökscentralen, etapp 2: besök, klasser och slutet — 2026-12-14
+
+### Added
+- `/besok` är nu Olas besökssida, bakom inloggning. Skapa ett besök med skola, stad, datum och berättelse, och lägg till klasser med klassnamn och lärare.
+- Varje klass har två stora knappar: läs berättelsen med klassens namn i, eller gå rakt till slutet.
+- Slutet skrivs i en stor skrivyta på projektorn. Det sparas på datorn vid varje tangenttryck och skickas till molnet strax efter.
+- Utan nät fortsätter allt att fungera. Sidan visar "Sparat på datorn. Skickas när nätet är tillbaka." och skickar när nätet finns igen.
+- Knappen "Till slutet" i läsaren, för att hoppa till skrivandet från vilken sida som helst.
+- Egen samling `besok` i Firestore, läs och skriv bara för Ola.
+
+### Changed
+- Provsidan från etapp 1 finns kvar som "Prova en berättelse utan att spara" på besökssidan.
+
 ## v0.30.0 — Besökscentralen, etapp 1: klassberättelser med variabler — 2026-12-14
 
 ### Added

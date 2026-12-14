@@ -60,6 +60,13 @@ service cloud.firestore {
       }
     }
 
+    // Visit centre (author visits): Ola's visits with their classes and the
+    // endings written with each class. Private to the admin. What a class
+    // reads afterwards is published separately (a later step).
+    match /besok/{besokId} {
+      allow read, write: if isAdmin();
+    }
+
     // Pseudonymous analytics event log (append-only). Anyone signed in (incl.
     // anonymous) may create an event attributed to their own uid. Only the
     // admin may read/enumerate or clean up. No updates.

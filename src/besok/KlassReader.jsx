@@ -9,16 +9,17 @@ import './besok.css'
 //
 // The end scene is a slot (`renderEnd`) so that how a visit finishes can
 // differ: written live today, something else on a library visit tomorrow.
-export default function KlassReader({ mall, vars = {}, slut = '', renderEnd, onClose }) {
+export default function KlassReader({ mall, vars = {}, slut = '', renderEnd, startAtEnd = false, onClose }) {
   const nodes = useMemo(() => mall?.nodes || [], [mall])
   const byId = useMemo(() => new Map(nodes.map(n => [n.id, n])), [nodes])
   const endId = useMemo(() => endNodeId(mall || { nodes: [] }), [mall])
   const firstId = nodes[0]?.id || null
 
   const [trail, setTrail] = useState([]) // [{ id, page }] visited before the current spot
-  const [pos, setPos] = useState({ id: firstId, page: 0 })
+  const startId = startAtEnd && endId ? endId : firstId
+  const [pos, setPos] = useState({ id: startId, page: 0 })
   const [scale, setScale] = useState(1)
-  useEffect(() => { setTrail([]); setPos({ id: firstId, page: 0 }) }, [firstId])
+  useEffect(() => { setTrail([]); setPos({ id: startId, page: 0 }) }, [startId])
 
   const node = byId.get(pos.id)
   const isEnd = node && node.id === endId
@@ -62,6 +63,7 @@ export default function KlassReader({ mall, vars = {}, slut = '', renderEnd, onC
       <div className="kr-bar">
         <button className="kr-btn" onClick={back} disabled={!trail.length}>← Tillbaka</button>
         <button className="kr-btn" onClick={restart}>↺ Börja om</button>
+        {endId && !isEnd && <button className="kr-btn" onClick={() => move({ id: endId, page: 0 })}>Till slutet</button>}
         <span className="kr-spacer" />
         <span className="kr-where">{t(mall.titel)}{vars.klass ? ` · ${vars.klass}` : ''}</span>
         <button className="kr-btn" onClick={() => setScale(s => Math.max(0.7, +(s - 0.1).toFixed(2)))} aria-label="Mindre text">A−</button>

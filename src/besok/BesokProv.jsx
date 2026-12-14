@@ -7,7 +7,7 @@ import './besok.css'
 
 // /besok: try a class story with a class's names filled in. First step of
 // the visit centre: the form and the reader, nothing is saved yet.
-export default function BesokProv() {
+export default function BesokProv({ onBack }) {
   const [mallId, setMallId] = useState(MALLAR[0]?.id || '')
   const mall = useMemo(() => MALLAR.find(m => m.id === mallId) || null, [mallId])
   const used = useMemo(() => (mall ? mallVars(mall) : []), [mall])
@@ -28,9 +28,10 @@ export default function BesokProv() {
   return (
     <div className="bp-shell">
       <div className="bp-card">
+        {onBack && <button className="bc-link" onClick={onBack}>← Alla besök</button>}
         <div className="bp-kicker">Besökscentralen · prov</div>
         <h1>Prova en klassberättelse</h1>
-        <p className="bp-lead">Välj berättelse, skriv in klassen och läs. Inget sparas ännu, det kommer i nästa steg.</p>
+        <p className="bp-lead">Välj berättelse, skriv in klassen och läs. Här sparas inget. Skapa ett besök för att spara klasser och slut.</p>
 
         <label className="bp-field">
           <span>Berättelse</span>

@@ -1,0 +1,259 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useAuth } from '../AuthContext.jsx'
+import { isAdminUid } from '../adminConfig.js'
+import { MALLAR } from './mallar.js'
+import { checkKlassMall } from './klassMall.js'
+import { useBesok } from './useBesok.js'
+import { listVisits, newVisit, newKlass, visitTitle, wordCount, today } from './besokStore.js'
+import KlassReader from './KlassReader.jsx'
+import BesokProv from './BesokProv.jsx'
+import './besok.css'
+
+// /besok: the visit centre. A visit is a school, a date, a story and its
+// classes. Each class gets the story with its own names in it, and its own
+// ending, written together on the projector.
+export default function BesokApp() {
+  const { user, loading, loginWithGoogle, logout } = useAuth()
+  const [err, setErr] = useState('')
+
+  // Local development only: look at the visit centre without Google login.
+  // Nothing can reach the cloud this way (the rules refuse it).
+  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('dev')) return <Central uid="dev" />
+
+  if (loading) return <div className="bp-shell"><div className="bp-card">Laddar…</div></div>
+
+  if (!user || user.isAnonymous || !isAdminUid(user.uid)) {
+    const wrong = user && !user.isAnonymous
+    return (
+      <div className="bp-shell">
+        <div className="bp-card">
+          <div className="bp-kicker">Besökscentralen</div>
+          <h1>Olas författarbesök</h1>
+          {wrong ? (
+            <>
+              <p className="bp-lead">Du är inloggad som {user.email}, men den här sidan är bara Olas.</p>
+              <button className="bp-go" onClick={() => logout()}>Logga ut</button>
+            </>
+          ) : (
+            <>
+              <p className="bp-lead">Logga in för att skapa besök och skriva slut med klasserna.</p>
+              <button className="bp-go" onClick={() => loginWithGoogle().catch(e => setErr(e?.message || 'Det gick inte att logga in.'))}>Logga in med Google</button>
+            </>
+          )}
+          {err && <p className="bp-hint">{err}</p>}
+        </div>
+      </div>
+    )
+  }
+  return <Central uid={user.uid} />
+}
+
+const SYNC_TEXT = {
+  idle: '',
+  saving: 'Sparar…',
+  saved: 'Sparat',
+  offline: 'Sparat på datorn. Skickas när nätet är tillbaka.',
+}
+
+function SyncBadge({ sync }) {
+  if (!SYNC_TEXT[sync]) return null
+  return <span className={`bc-sync bc-sync-${sync}`}>{SYNC_TEXT[sync]}</span>
+}
+
+function Central({ uid }) {
+  const { state, sync, save, remove } = useBesok(uid)
+  const [openId, setOpenId] = useState(null)
+  const [run, setRun] = useState(null) // { klassId, atEnd }
+  const [prov, setProv] = useState(false)
+  const visits = useMemo(() => listVisits(state), [state])
+  const visit = openId ? state.visits[openId] : null
+
+  if (prov) return <BesokProv onBack={() => setProv(false)} />
+
+  if (visit && run) {
+    const klass = visit.klasser.find(k => k.id === run.klassId)
+    const mall = MALLAR.find(m => m.id === visit.mallId)
+    if (klass && mall) {
+      const setSlut = slut => save({ ...visit, klasser: visit.klasser.map(k => (k.id === klass.id ? { ...k, slut } : k)) })
+      return (
+        <KlassReader
+          key={klass.id + (run.atEnd ? '-slut' : '')}
+          mall={mall}
+          vars={{ klass: klass.klass, larare: klass.larare, skola: visit.skola, stad: visit.stad }}
+          startAtEnd={run.atEnd}
+          renderEnd={() => <SlutEditor value={klass.slut} onChange={setSlut} sync={sync} />}
+          onClose={() => setRun(null)}
+        />
+      )
+    }
+  }
+
+  if (visit) {
+    return (
+      <VisitView
+        visit={visit}
+        sync={sync}
+        onSave={save}
+        onBack={() => setOpenId(null)}
+        onRun={(klassId, atEnd) => setRun({ klassId, atEnd })}
+        onRemove={() => { remove(visit.id); setOpenId(null) }}
+      />
+    )
+  }
+
+  const create = () => {
+    const v = newVisit(MALLAR[0]?.id || '')
+    save(v)
+    setOpenId(v.id)
+  }
+  const idag = today()
+
+  return (
+    <div className="bp-shell">
+      <div className="bp-card bc-wide">
+        <div className="bc-top">
+          <div className="bp-kicker">Besökscentralen</div>
+          <SyncBadge sync={sync} />
+        </div>
+        <h1>Besök</h1>
+        <button className="bp-go" onClick={create}>+ Nytt besök</button>
+        {visits.length === 0 && <p className="bp-lead bc-gap">Inga besök ännu. Skapa ett, det tar en minut.</p>}
+        <ul className="bc-list">
+          {visits.map(v => (
+            <li key={v.id}>
+              <button className="bc-row" onClick={() => setOpenId(v.id)}>
+                <span className="bc-row-main">
+                  <strong>{visitTitle(v)}</strong>
+                  <span>{v.klasser.map(k => k.klass).filter(Boolean).join(' · ') || 'Inga klasser ännu'}</span>
+                </span>
+                <span className={`bc-date${v.datum === idag ? ' bc-today' : ''}`}>{v.datum === idag ? 'Idag' : v.datum}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <button className="bc-link" onClick={() => setProv(true)}>Prova en berättelse utan att spara</button>
+      </div>
+    </div>
+  )
+}
+
+function VisitView({ visit, sync, onSave, onBack, onRun, onRemove }) {
+  const mall = MALLAR.find(m => m.id === visit.mallId)
+  const problems = useMemo(() => (mall ? checkKlassMall(mall) : ['Välj en berättelse.']), [mall])
+  const set = patch => onSave({ ...visit, ...patch })
+  const setKlass = (id, patch) => set({ klasser: visit.klasser.map(k => (k.id === id ? { ...k, ...patch } : k)) })
+  const addKlass = () => set({ klasser: [...visit.klasser, newKlass()] })
+  const dropKlass = k => {
+    if (k.slut.trim() && !window.confirm(`Ta bort ${k.klass || 'klassen'}? Slutet som är skrivet försvinner.`)) return
+    set({ klasser: visit.klasser.filter(x => x.id !== k.id) })
+  }
+  const dropVisit = () => {
+    if (window.confirm(`Ta bort besöket ${visitTitle(visit)} med alla klasser och slut?`)) onRemove()
+  }
+
+  return (
+    <div className="bp-shell">
+      <div className="bp-card bc-wide">
+        <div className="bc-top">
+          <button className="bc-link" onClick={onBack}>← Alla besök</button>
+          <SyncBadge sync={sync} />
+        </div>
+        <h1>{visitTitle(visit)}</h1>
+
+        <div className="bc-grid3">
+          <label className="bp-field"><span>Skola</span>
+            <input value={visit.skola} onChange={e => set({ skola: e.target.value })} autoComplete="off" /></label>
+          <label className="bp-field"><span>Stad</span>
+            <input value={visit.stad} onChange={e => set({ stad: e.target.value })} autoComplete="off" /></label>
+          <label className="bp-field"><span>Datum</span>
+            <input type="date" value={visit.datum} onChange={e => set({ datum: e.target.value })} /></label>
+        </div>
+        <label className="bp-field"><span>Berättelse</span>
+          <select value={visit.mallId} onChange={e => set({ mallId: e.target.value })}>
+            {MALLAR.map(m => <option key={m.id} value={m.id}>{m.titel || m.id}</option>)}
+          </select>
+        </label>
+        {problems.length > 0 && <ul className="bp-warn">{problems.map((p, i) => <li key={i}>{p}</li>)}</ul>}
+
+        <h2 className="bc-h2">Klasser</h2>
+        <div className="bc-klasser">
+          {visit.klasser.map(k => {
+            const ord = wordCount(k.slut)
+            const klar = k.klass.trim() && mall
+            return (
+              <div key={k.id} className="bc-klass">
+                <div className="bc-klass-fields">
+                  <label className="bp-field"><span>Klass</span>
+                    <input value={k.klass} placeholder="t.ex. 2C" onChange={e => setKlass(k.id, { klass: e.target.value })} autoComplete="off" /></label>
+                  <label className="bp-field"><span>Lärare</span>
+                    <input value={k.larare} placeholder="förnamn" onChange={e => setKlass(k.id, { larare: e.target.value })} autoComplete="off" /></label>
+                  <button className="bc-x" onClick={() => dropKlass(k)} aria-label="Ta bort klassen" title="Ta bort klassen">✕</button>
+                </div>
+                <div className="bc-klass-go">
+                  <button className="bc-big" disabled={!klar} onClick={() => onRun(k.id, false)}>
+                    Läs med {k.klass.trim() || 'klassen'}
+                  </button>
+                  <button className="bc-big bc-big-2" disabled={!klar} onClick={() => onRun(k.id, true)}>
+                    {ord ? 'Skriv vidare på slutet' : 'Skriv slutet'}
+                  </button>
+                  <span className="bc-ord">{ord ? `Slutet: ${ord} ord` : 'Inget slut ännu'}</span>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+        <button className="bc-add" onClick={addKlass}>+ Lägg till klass</button>
+
+        <div className="bc-foot">
+          <button className="bc-link bc-danger" onClick={dropVisit}>Ta bort besöket</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// The class's ending, written on the projector. Saved on this computer at
+// every keystroke and sent to the cloud a moment later.
+function SlutEditor({ value, onChange, sync }) {
+  const [text, setText] = useState(value || '')
+  const [show, setShow] = useState(false)
+  const ta = useRef(null)
+  useEffect(() => {
+    const el = ta.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight + 4}px`
+  }, [text, show])
+
+  if (show) {
+    return (
+      <div>
+        {text.trim()
+          ? text.split(/\n{2,}/).filter(p => p.trim()).map((p, i) => (
+            <p key={i}>{p.split('\n').map((l, j) => <span key={j}>{j > 0 && <br />}{l}</span>)}</p>
+          ))
+          : <p className="kr-empty">Här skriver vi slutet tillsammans.</p>}
+        <div className="bc-slut-bar">
+          <button className="kr-btn" onClick={() => setShow(false)}>Skriv vidare</button>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div>
+      <textarea
+        ref={ta}
+        className="bc-slut"
+        value={text}
+        autoFocus
+        placeholder="Här skriver vi slutet tillsammans."
+        onChange={e => { setText(e.target.value); onChange(e.target.value) }}
+      />
+      <div className="bc-slut-bar">
+        <button className="kr-btn" onClick={() => setShow(true)}>Visa som färdig text</button>
+        <span className="bc-ord">{wordCount(text)} ord</span>
+        <SyncBadge sync={sync} />
+      </div>
+    </div>
+  )
+}

@@ -192,3 +192,13 @@ Beslut 2026-09-10: lagringen behålls som den är. Topplisten får en tydlig
 
 ## Besökscentralen lives beside the workshop, not inside it (2026-12-14)
 Class stories for author visits need labelled choices (two may lead to the same scene) and page breaks, which the `[#NNN]` workshop format does not have. They get their own parser, reader and (from stage 2) their own Firestore collection. Variables are applied at display time and never written into a template. The end scene is a slot in the reader, because how a visit ends will differ between schools and libraries.
+
+## Visits are local-first, one document per visit (2026-12-14)
+
+A visit (`besok/{id}`) holds its classes and their endings in one document.
+Every change is written to localStorage at once and sent to Firestore a moment
+later; without a network the work waits on the computer. Whole-document
+last-write-wins is enough: one author, one computer. The template is referenced
+by id, not copied, so text fixes reach a visit that is already set up; the copy
+a class reads afterwards is frozen when it is published (next step). The global
+Firestore cache setting is left alone so the workshop is not affected.
