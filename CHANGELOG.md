@@ -1,7 +1,8 @@
 # Changelog
 
-## 0.30.0 (2026-12-14)
-Besökscentralen, etapp 1: klassberättelser med variabler.
+## v0.30.0 — Besökscentralen, etapp 1: klassberättelser med variabler — 2026-12-14
+
+### Added
 - Ny sida `/besok`: välj klassberättelse, skriv in klass, lärare, skola och stad, och läs den med namnen ifyllda. Inget sparas ännu.
 - Klassberättelsernas eget format läses direkt: sidbrytningar (`|||`), val med egen text (`Text? → [#302]`), tom slutscen.
 - Läsare för projektor: en sida i taget, piltangenter, 1 2 3 för val, textstorlek med + och −.
