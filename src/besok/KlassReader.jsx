@@ -33,7 +33,7 @@ function useBookScreen() {
 // The ending, written straight into the book. The text flows in columns the
 // size of a page; the clip shows two of them and is moved one whole spread at
 // a time, always to the spread the caret is in, so page and counter stay in step.
-function BokSkriv({ title, value, onChange, onBack, canBack }) {
+function BokSkriv({ title, value, onChange, onBack, onDone, navRef }) {
   const clip = useRef(null)
   const ed = useRef(null)
   const [nr, setNr] = useState({ n: 0, of: 1 })
@@ -83,6 +83,11 @@ function BokSkriv({ title, value, onChange, onBack, canBack }) {
     return () => ro?.disconnect()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // The page itself is the control: the reader calls this for a click beside the text.
+  navRef.current = dir => {
+    if (dir > 0) return nr.n < nr.of - 1 ? go(nr.n + 1) : onDone?.()
+    return nr.n > 0 ? go(nr.n - 1) : onBack()
+  }
   const editable = typeof CSS !== 'undefined' && CSS.supports?.('-webkit-user-modify', 'read-write-plaintext-only') ? 'plaintext-only' : 'true'
   return (
     <>
@@ -97,13 +102,15 @@ function BokSkriv({ title, value, onChange, onBack, canBack }) {
           data-placeholder="Börja skriv här..."
           onInput={() => { onChange(ed.current.innerText.replace(/\n$/, '')); follow() }}
           onKeyUp={follow}
+          onKeyDown={e => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); onDone?.() }
+            else if (e.key === 'PageDown') { e.preventDefault(); navRef.current(1) }
+            else if (e.key === 'PageUp') { e.preventDefault(); navRef.current(-1) }
+          }}
           onClick={follow}
           onPaste={e => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')) }}
         />
       </div>
-      {(nr.n > 0 || canBack) && <button className="kb-arrow kb-prev" onClick={() => (nr.n > 0 ? go(nr.n - 1) : onBack())} aria-label="Tillbaka">←</button>}
-      {nr.n < nr.of - 1 && <button className="kb-arrow kb-next" onClick={() => go(nr.n + 1)} aria-label="Vidare">→</button>}
-      {nr.of > 1 && <div className="kb-nr">{nr.n + 1} / {nr.of}</div>}
     </>
   )
 }
@@ -128,6 +135,7 @@ export default function KlassReader({ mall, vars: varsIn, slut = '', renderEnd, 
   const node = isCover ? null : byId.get(pos.id)
   const isEnd = !!node && node.id === endId
   const [card, setCard] = useState(false) // the class code, shown over the book
+  const skrivNav = useRef(null)
   const inBook = isEnd && wide && !!onSlut // the ending is written inside the book
   const writing = isEnd && !!renderEnd && !inBook
   const book = wide && !writing
@@ -193,7 +201,6 @@ export default function KlassReader({ mall, vars: varsIn, slut = '', renderEnd, 
     return tr.slice(0, -1)
   })
   const restart = () => { setTrail([]); setPos({ id: firstId ? COVER : null, page: 0 }) }
-  const canNext = !lastPage || isCover
   const smaller = () => setScale(s => Math.max(0.7, +(s - 0.1).toFixed(2)))
   const bigger = () => setScale(s => Math.min(1.8, +(s + 0.1).toFixed(2)))
 
@@ -222,7 +229,7 @@ export default function KlassReader({ mall, vars: varsIn, slut = '', renderEnd, 
       <button className="kr-btn" onClick={restart}>↺ Börja om</button>
       {endId && !isEnd && <button className="kr-btn" onClick={() => move({ id: endId, page: 0 })}>Till slutet</button>}
       {inBook && endCard && (
-        <button className="kr-btn" onClick={() => setCard(v => !v)}>{card ? 'Skriv vidare' : 'Visa klassens kod'}</button>
+        <button className="kr-btn" onClick={() => setCard(v => !v)}>{card ? 'Skriv vidare' : 'Klassens kod'}</button>
       )}
       {inBook && endBar}
       <span className="kr-spacer" />
@@ -235,25 +242,34 @@ export default function KlassReader({ mall, vars: varsIn, slut = '', renderEnd, 
 
   if (book) {
     const [left, right] = spreads[page] || ['', '']
-    const onPageClick = e => {
+    // No buttons on the page: a choice is clicked, everything else turns the
+    // page, forward on the right-hand side and back on the left.
+    const onStageClick = e => {
+      if (card) return
       const b = e.target.closest?.('[data-choice]')
-      if (b) choose(Number(b.dataset.choice))
+      if (b) return choose(Number(b.dataset.choice))
+      if (e.target.closest?.('.kb-write')) return
+      const r = bookRef.current.getBoundingClientRect()
+      const dir = e.clientX > r.left + r.width * 0.498 ? 1 : -1
+      if (inBook) skrivNav.current?.(dir)
+      else if (dir > 0) nextPage()
+      else back()
     }
     return (
       <div className="kr-shell kb-shell" style={{ '--kr-scale': scale }}>
         {bar}
-        <div className="kb-stage">
+        <div className="kb-stage" onClick={onStageClick}>
           <div className="kb-book" ref={bookRef}>
             {inBook ? (
-              <BokSkriv key={pos.id} title={t(node.title)} value={slut} onChange={onSlut} onBack={back} canBack={trail.length > 0} />
+              <BokSkriv key={pos.id} title={t(node.title)} value={slut} onChange={onSlut} onBack={back} onDone={endCard ? () => setCard(true) : undefined} navRef={skrivNav} />
             ) : (
               <>
-                <div key={`l-${pos.id}-${page}`} className="kb-page kb-left kb-fade" onClick={onPageClick} dangerouslySetInnerHTML={{ __html: left }} />
-                <div key={`r-${pos.id}-${page}`} className="kb-page kb-right kb-fade" onClick={onPageClick} dangerouslySetInnerHTML={{ __html: right }} />
-                {trail.length > 0 && <button className="kb-arrow kb-prev" onClick={back} aria-label="Tillbaka">←</button>}
-                {canNext && <button className="kb-arrow kb-next" onClick={nextPage} aria-label="Vidare">→</button>}
-                {count > 1 && <div className="kb-nr">{page + 1} / {count}</div>}
+                <div key={`l-${pos.id}-${page}`} className="kb-page kb-left kb-fade" dangerouslySetInnerHTML={{ __html: left }} />
+                <div key={`r-${pos.id}-${page}`} className="kb-page kb-right kb-fade" dangerouslySetInnerHTML={{ __html: right }} />
               </>
+            )}
+            {inBook && endCard && (
+              <button className="kb-vidare" onClick={e => { e.stopPropagation(); setCard(true) }}>Visa klassens kod</button>
             )}
             <div className="kb-page kb-left kb-measure" ref={measureRef} aria-hidden="true" />
           </div>

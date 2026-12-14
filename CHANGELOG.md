@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.34.0 — Besökscentralen: designgenomgång — 2026-12-14
+
+### Changed
+- Boken fyller skärmen även när fönstret inte är 16:9, utan svarta fält. Marginalerna är jämna runt texten och omslagets titel sitter balanserad på högersidan.
+- Inga pilar, sidnummer eller siffror på sidorna. Klick på högersidan bläddrar framåt, vänstersidan bakåt. Piltangenter och 1, 2, 3 fungerar som förut.
+- Efter slutet finns "Visa klassens kod" nere på högersidan. Kodbilden visar bara adress, kod och QR-kod. Klick tar dig tillbaka till texten.
+- Besökslistan, besökssidan, klassens sida och läsaren på mobil har samma formspråk som boken: svart, vitt och gult, Oswald i rubriker och knappar, Georgia i text.
+
 ## v0.33.1 — Besökscentralen: boken följer originalappen — 2026-12-14
 
 ### Changed

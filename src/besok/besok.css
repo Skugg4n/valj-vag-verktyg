@@ -23,51 +23,53 @@
 .kr-cover { font-size: 2.4em; margin-top: .4em; }
 .kr-by { font-family: system-ui, sans-serif; color: rgba(0,0,0,.6); }
 
-/* The book: the same look as the old book app (appen-boken): the spread fills
-   the screen on a dark background, text sits at 15% / 19% inside the picture,
-   Georgia for text and Oswald for titles and choices, a soft fade between
-   spreads. Everything is measured in the book's own width. */
-.kb-shell { position: relative; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; background: #1a1a1a; }
-.kb-shell .kr-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 5; background: rgba(20,18,16,.92); color: #f4efe6; border-bottom: 0; padding: 6px 12px; font-size: 13px; opacity: 0; transition: opacity .3s; }
+/* The book. The picture (16:9) holds the table and the open book; the pages
+   sit at 14.6%-49.8% and 49.8%-85.1% across, 3.5%-91.5% down. Everything is
+   set in the book's own width (cqw), so it is the same on every screen.
+   No buttons on the page: click the right side to go on, the left to go back.
+   Georgia for text, Oswald for titles and choices, as in the first book app. */
+.kb-shell { position: relative; height: 100vh; height: 100dvh; min-height: 0; overflow: clip; background: #1a1a1a; }
+.kb-shell .kr-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 6; background: rgba(20,18,16,.94); color: #f4efe6; border-bottom: 0; padding: 8px 14px; font: 400 13px/1 Oswald, sans-serif; letter-spacing: .06em; text-transform: uppercase; opacity: 0; transition: opacity .25s; }
 .kb-shell .kr-bar:hover, .kb-shell .kr-bar:focus-within { opacity: 1; }
 @media (hover: none) { .kb-shell .kr-bar { opacity: 1; } }
-.kb-shell .kr-btn { border-color: rgba(255,255,255,.28); padding: 4px 10px; }
-.kb-shell .kr-btn:hover:not(:disabled) { background: rgba(255,255,255,.14); }
-.kb-shell .kr-where { color: rgba(255,255,255,.6); }
-.kb-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; container-type: size; }
-.kb-book { position: absolute; left: 50%; top: 50%; width: min(100cqw, 177.78cqh); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); background: url(./uppslag.jpg) center / 100% 100% no-repeat; container-type: inline-size; }
-.kb-page { position: absolute; top: 15%; bottom: 15%; width: 26.97%; overflow: hidden; font-family: Georgia, serif; font-size: calc(1.6cqw * var(--kr-scale)); line-height: 1.5; color: #222; }
+.kb-shell .kr-btn { border: 0; border-radius: 0; padding: 6px 10px; color: #f4efe6; letter-spacing: inherit; text-transform: inherit; }
+.kb-shell .kr-btn:hover:not(:disabled) { background: none; color: #ffcc00; }
+.kb-shell .kr-where, .kb-shell .bc-ord { color: rgba(255,255,255,.5); }
+.kb-stage { flex: 1; min-height: 0; position: relative; overflow: clip; container-type: size; }
+.kb-stage::before { content: ''; position: absolute; inset: 0; transform: scale(1.14); background: url(./uppslag.jpg) center / cover no-repeat; filter: blur(28px) brightness(.72); }
+.kb-book { position: absolute; left: 50%; top: 50%; width: min(131cqw, 177.78cqh); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); background: url(./uppslag.jpg) center / 100% 100% no-repeat; container-type: inline-size; user-select: none; }
+.kb-page, .kb-write { position: absolute; top: 11.5%; bottom: 18%; overflow: hidden; font-family: Georgia, serif; font-size: calc(1.6cqw * var(--kr-scale)); line-height: 1.5; color: #222; text-rendering: optimizeLegibility; text-wrap: pretty; }
+.kb-page { width: 27%; }
 .kb-left { left: 19%; }
-.kb-right { left: 54.03%; }
+.kb-right { left: 54%; }
 .kb-fade { animation: kb-fade .4s ease-in-out; }
 @keyframes kb-fade { from { opacity: 0; } to { opacity: 1; } }
-.kb-write { position: absolute; top: 15%; bottom: 15%; left: 19%; right: 19%; overflow: hidden; column-count: 2; column-gap: 13%; column-fill: auto; font-family: Georgia, serif; font-size: calc(1.6cqw * var(--kr-scale)); line-height: 1.5; color: #222; }
+.kb-page p { margin: 0 0 1em; }
+.kb-page p:last-child { margin-bottom: 0; }
+.kb-title { font: 700 1.875em/1.1 Oswald, Impact, 'Arial Narrow', sans-serif; text-transform: uppercase; margin: 0 0 .8em; color: #000; }
+.kb-empty { color: #bbb; font-style: italic; }
+.kb-choices { display: flex; flex-direction: column; align-items: flex-start; gap: .55em; margin-top: 1.8em; }
+.kb-choices button { font: 700 1.125em/1.2 Oswald, Impact, 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .5px; text-align: left; background: none; border: 0; border-bottom: .17em solid transparent; padding: 0 0 .1em; color: #111; cursor: pointer; transition: border-color .2s; }
+.kb-choices button:hover { border-bottom-color: #ffcc00; }
+/* The cover: set on the right page, a little above the middle, where a title sits in a printed book. */
+.kb-cover { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; transform: translateY(-9%); }
+.kb-cover h1 { font: 700 3.3em/1.02 Oswald, Impact, 'Arial Narrow', sans-serif; text-transform: uppercase; margin: 0; color: #000; text-wrap: balance; }
+.kb-cover div { font: 400 .95em/1.3 Oswald, Impact, 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .14em; margin-top: 1.5em; color: #333; }
+/* Writing the ending inside the book. */
+.kb-write { left: 19%; right: 19%; column-count: 2; column-gap: 12.9%; column-fill: auto; user-select: text; cursor: text; }
 .kb-write .kb-title { break-inside: avoid; }
 .kb-edit { outline: none; min-height: 3em; white-space: pre-wrap; overflow-wrap: break-word; caret-color: #000; }
 .kb-edit:empty::before { content: attr(data-placeholder); color: #ccc; font-style: italic; }
-.bc-kodruta { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .5em; margin-top: 1.6em; background: #171512; color: #fff; border-radius: 18px; padding: 1.2em; font-family: system-ui, sans-serif; }
-.bc-kodruta-adress { font-size: 1.15em; font-weight: 800; letter-spacing: -.01em; }
-.bc-kodruta-kod { font-size: 2.4em; font-weight: 900; letter-spacing: .04em; line-height: 1.05; color: #FFD23F; }
-.bc-kodruta-qr { width: 6em; background: #fff; border-radius: 10px; padding: .35em; line-height: 0; margin-top: .4em; }
-.bc-kodruta-qr svg { width: 100%; height: auto; display: block; }
-.kb-card { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; background: #1a1a1a; font-size: min(4.2vw, 7.5vh); cursor: pointer; }
-.kb-card .bc-kodruta { margin: 0; background: none; padding: 0; }
+.kb-vidare { position: absolute; right: 19%; bottom: 11.5%; font: 700 calc(1.8cqw * var(--kr-scale))/1.2 Oswald, Impact, 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .5px; background: none; border: 0; border-bottom: .17em solid #ffcc00; padding: 0 0 .1em; color: #111; cursor: pointer; }
 .kb-measure { visibility: hidden; pointer-events: none; }
-.kb-page p { margin: 0 0 1em; }
-.kb-title { font: 700 1.875em/1.1 Oswald, Impact, 'Arial Narrow', sans-serif; text-transform: uppercase; margin: 0 0 .8em; color: #000; }
-.kb-empty { color: #bbb; font-style: italic; }
-.kb-choices { display: flex; flex-direction: column; align-items: flex-start; gap: .6em; margin-top: 2em; user-select: none; }
-.kb-choices button { font: 700 1.125em/1.2 Oswald, Impact, 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .5px; text-align: left; display: flex; gap: .55em; background: none; border: 0; border-bottom: .17em solid transparent; padding: 0 0 .1em; color: #111; cursor: pointer; transition: border-color .2s; }
-.kb-choices button span { color: #999; font-weight: 400; }
-.kb-choices button:hover { border-bottom-color: #ffcc00; }
-.kb-cover { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
-.kb-cover h1 { font: 700 3.125em/1.1 Oswald, Impact, 'Arial Narrow', sans-serif; text-transform: uppercase; margin: 0; color: #000; }
-.kb-cover div { font: 400 1.25em Oswald, Impact, 'Arial Narrow', sans-serif; text-transform: uppercase; margin-top: 1em; color: #333; }
-.kb-arrow { position: absolute; bottom: 7%; font: 700 2.2cqw/1 sans-serif; background: none; border: 0; padding: .2em; color: #000; cursor: pointer; transition: transform .2s; }
-.kb-arrow:hover { transform: scale(1.1); }
-.kb-prev { left: 21%; }
-.kb-next { right: 21%; }
-.kb-nr { position: absolute; bottom: 6%; left: 50%; transform: translateX(-50%); font: 400 1.2cqw Oswald, sans-serif; color: #999; }
+/* The class code: one slide, nothing else on it. */
+.bc-kodruta { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 1.6em; background: #1a1a1a; color: #fff; padding: 1.4em 1em; font-family: Oswald, Impact, 'Arial Narrow', sans-serif; text-transform: uppercase; }
+.bc-kodruta-adress { font-size: 1em; font-weight: 400; letter-spacing: .12em; text-transform: none; }
+.bc-kodruta-kod { font-size: 3.4em; font-weight: 700; letter-spacing: .03em; line-height: 1.05; color: #ffcc00; margin: .12em 0 .32em; }
+.bc-kodruta-qr { width: 5.2em; background: #fff; padding: .3em; line-height: 0; }
+.bc-kodruta-qr svg { width: 100%; height: auto; display: block; }
+.kb-card { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: #1a1a1a; font-size: min(4.4vw, 7.8vh); cursor: default; animation: kb-fade .4s ease-in-out; }
+.kb-card .bc-kodruta { margin: 0; padding: 0; background: none; }
 
 .bp-shell { min-height: 100vh; background: #F1F2F4; display: grid; place-items: start center; padding: 40px 16px; font-family: system-ui, sans-serif; color: #121110; }
 .bp-card { width: min(100%, 640px); background: #fff; border-radius: 16px; padding: 28px; }
@@ -135,3 +137,90 @@
 .ks-input::placeholder { color: rgba(0,0,0,.2); }
 .ks-card .bp-go { width: 100%; }
 .ks-msg { margin: 14px 0 0; font-size: 15px; color: #9A5B00; }
+
+/* ---------------------------------------------------------------------------
+   One look for everything around the book, taken from the book itself:
+   black, white and one yellow. Oswald in capitals for titles, labels and
+   buttons, Georgia for what is read. Square corners, lines instead of boxes.
+   --------------------------------------------------------------------------- */
+.kr-shell:not(.kb-shell) { background: #fff; color: #222; }
+.kr-shell:not(.kb-shell) .kr-bar { background: #1a1a1a; color: #f4efe6; border-bottom: 0; padding: 8px 12px; font: 400 13px/1 Oswald, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.kr-shell:not(.kb-shell) .kr-btn { border: 0; border-radius: 0; padding: 8px 10px; color: #f4efe6; letter-spacing: inherit; text-transform: inherit; }
+.kr-shell:not(.kb-shell) .kr-btn:hover:not(:disabled) { background: none; color: #ffcc00; }
+.kr-shell:not(.kb-shell) .kr-where { color: rgba(255,255,255,.5); }
+.kr-page { width: min(100% - 48px, 34em); padding: clamp(28px, 7vh, 80px) 0 96px; font-size: calc(clamp(19px, 2.3vw, 30px) * var(--kr-scale)); }
+.kr-page p { margin: 0 0 1em; }
+.kr-title { font: 700 1.7em/1.08 Oswald, Impact, 'Arial Narrow', sans-serif; letter-spacing: 0; text-transform: uppercase; color: #000; margin: 0 0 .8em; }
+.kr-cover { font-size: 2.6em; margin-top: 18vh; text-align: center; }
+.kr-by { font: 400 .8em/1.3 Oswald, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #333; text-align: center; margin: 1.2em 0 2.4em; }
+.kr-next { display: block; margin: 1.6em 0 0; font: 700 .85em/1.2 Oswald, Impact, 'Arial Narrow', sans-serif; letter-spacing: .5px; text-transform: uppercase; background: none; color: #111; border: 0; border-bottom: .17em solid #ffcc00; border-radius: 0; padding: 0 0 .1em; }
+.kr-cover ~ .kr-next { margin-left: auto; margin-right: auto; }
+.kr-choices { display: flex; flex-direction: column; align-items: flex-start; gap: .9em; margin-top: 1.8em; }
+.kr-choice, .kr-c0, .kr-c1, .kr-c2 { font: 700 1em/1.2 Oswald, Impact, 'Arial Narrow', sans-serif; letter-spacing: .5px; text-transform: uppercase; background: none; color: #111; border-radius: 0; border-bottom: .17em solid #ffcc00; padding: 0 0 .1em; }
+.kr-choice:hover { filter: none; }
+.kr-choice-n { display: none; }
+.kr-dots { margin-top: 2em; }
+.kr-dots span { width: 6px; height: 6px; background: #ddd; } .kr-dots span.on { background: #111; }
+.bc-slut { background: none; border: 0; border-left: 3px solid #ffcc00; border-radius: 0; padding: 0 0 0 .7em; }
+.bc-slut:focus { border-color: #ffcc00; }
+.bc-slut-bar { margin-top: 1.4em; font: 400 13px/1 Oswald, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #777; }
+.bc-slut-bar .kr-btn { border: 0; border-bottom: 2px solid #ffcc00; border-radius: 0; padding: 4px 0; color: #111; font-weight: 700; letter-spacing: inherit; text-transform: inherit; }
+
+.bp-shell { background: #1a1a1a; padding: 48px 16px; font-family: Georgia, serif; color: #222; }
+.bp-card { background: #fff; border-radius: 0; padding: 40px 44px 36px; }
+@media (max-width: 560px) { .bp-card { padding: 28px 22px; } }
+.bp-kicker, .bc-sync, .bc-link, .bc-ord, .bc-date, .bp-field, .bp-keys, .bc-kod { font-family: Oswald, 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .1em; }
+.bp-kicker { font-size: 12px; font-weight: 400; color: #999; }
+.bp-card h1 { font: 700 38px/1.05 Oswald, Impact, 'Arial Narrow', sans-serif; letter-spacing: 0; text-transform: uppercase; color: #000; margin: 4px 0 12px; }
+.bp-lead, .bp-hint { font-size: 16px; line-height: 1.5; color: #555; }
+.bp-field { font-size: 11px; font-weight: 400; color: #888; gap: 2px; margin-bottom: 18px; }
+.bp-field input, .bp-field select { font: 400 19px Georgia, serif; text-transform: none; letter-spacing: 0; padding: 6px 0 8px; border: 0; border-bottom: 2px solid #111; border-radius: 0; background: none; color: #111; outline: none; }
+.bp-field input:focus, .bp-field select:focus { border-bottom-color: #ffcc00; }
+.bp-field input::placeholder { color: #c4c4c4; }
+.bp-warn { background: #fff6cc; border-radius: 0; font-size: 15px; }
+.bp-go, .bc-big { font: 700 17px/1 Oswald, Impact, 'Arial Narrow', sans-serif; letter-spacing: .08em; text-transform: uppercase; background: #ffcc00; color: #000; border: 0; border-radius: 0; padding: 16px 26px; }
+.bp-go:hover, .bc-big:hover:not(:disabled) { background: #111; color: #ffcc00; }
+.bc-big-2 { background: none; color: #111; box-shadow: inset 0 0 0 2px #111; }
+.bc-big-2:hover:not(:disabled) { background: #111; color: #fff; }
+.bp-keys { font-size: 11px; color: #aaa; margin-top: 22px; }
+.bc-top { margin-bottom: 14px; }
+.bc-sync { font-size: 11px; font-weight: 400; color: #999; }
+.bc-sync-saved { color: #2e7d4f; } .bc-sync-offline { color: #a36a00; }
+.bc-link { font-size: 12px; font-weight: 400; color: #777; text-decoration: none; }
+.bc-link:hover, .bc-danger:hover { color: #000; }
+.bc-list { margin: 28px 0; gap: 0; border-top: 2px solid #111; }
+.bc-row { background: none; border-bottom: 1px solid #e2e2e2; border-radius: 0; padding: 18px 0; transition: padding .15s; }
+.bc-row:hover { background: none; padding-left: 12px; box-shadow: inset 4px 0 0 #ffcc00; }
+.bc-row-main strong { font: 700 22px/1.1 Oswald, Impact, 'Arial Narrow', sans-serif; text-transform: uppercase; color: #000; }
+.bc-row-main span { font-size: 15px; color: #666; }
+.bc-date { font-size: 12px; color: #888; }
+.bc-today { background: #ffcc00; color: #000; border-radius: 0; padding: 4px 10px; }
+.bc-grid3 { gap: 24px; margin-top: 24px; }
+.bc-h2 { font: 700 13px/1 Oswald, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #000; margin: 30px 0 0; padding-bottom: 10px; border-bottom: 2px solid #111; }
+.bc-klasser { gap: 0; }
+.bc-klass { background: none; border-radius: 0; border-bottom: 1px solid #e2e2e2; padding: 22px 0 24px; }
+.bc-klass-fields { gap: 24px; }
+.bc-x { border-radius: 0; color: #bbb; }
+.bc-x:hover { background: none; color: #000; }
+.bc-klass-go { gap: 12px; margin-top: 20px; }
+.bc-ord { font-size: 11px; color: #999; }
+.bc-kod { font-size: 11px; color: #999; background: none; border-radius: 0; padding: 0; }
+.bc-kod strong { font-weight: 700; font-size: 15px; letter-spacing: .08em; color: #000; background: #ffcc00; padding: 4px 9px; margin-left: 6px; }
+.bc-add { font: 700 13px/1 Oswald, sans-serif; letter-spacing: .12em; text-transform: uppercase; text-align: left; margin-top: 20px; width: auto; border: 0; border-bottom: 2px solid #ffcc00; border-radius: 0; padding: 4px 0; }
+.bc-add:hover { border-color: #111; }
+.bc-foot { margin-top: 40px; }
+.ks-card { margin-top: 10vh; }
+.ks-input { font: 700 40px/1.1 Oswald, Impact, 'Arial Narrow', sans-serif; letter-spacing: .06em; border: 0; border-bottom: 3px solid #111; border-radius: 0; background: none; padding: 10px 0 12px; margin-bottom: 24px; }
+.ks-input:focus { border-color: #ffcc00; }
+.ks-input::placeholder { color: #ddd; }
+.ks-msg { font-size: 16px; color: #a36a00; }
+.bp-card { box-sizing: border-box; }
+@media (max-width: 560px) {
+  .bp-shell { padding: 0; place-items: start stretch; background: #fff; }
+  .bp-card { width: 100%; }
+  .bc-top { flex-wrap: wrap; }
+  .bc-klass-go .bc-big { flex: 1 1 100%; }
+  .bc-kod { margin-left: 0; }
+  .kr-shell:not(.kb-shell) .kr-bar { flex-wrap: nowrap; gap: 0; padding: 6px 8px; font-size: 12px; }
+  .kr-shell:not(.kb-shell) .kr-btn[aria-label] { display: none; }
+}

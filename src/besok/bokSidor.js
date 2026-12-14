@@ -26,7 +26,7 @@ export function blockHTML(b) {
   if (b.type === 'cover') return `<div class="kb-cover"><h1>${esc(b.title)}</h1>${b.by ? `<div>${esc(b.by)}</div>` : ''}</div>`
   if (b.type === 'choices') {
     return `<div class="kb-choices">${b.choices.map((c, i) =>
-      `<button type="button" data-choice="${i}"><span>${i + 1}</span>${esc(c.label)}</button>`).join('')}</div>`
+      `<button type="button" data-choice="${i}">${esc(c.label)}</button>`).join('')}</div>`
   }
   return ''
 }

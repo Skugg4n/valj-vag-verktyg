@@ -61,6 +61,6 @@ describe('toSpreads and html', () => {
   })
   test('text is escaped and choices carry their index', () => {
     expect(blockHTML({ type: 'p', text: '<b>Åsa</b>\nny rad' })).toBe('<p>&lt;b&gt;Åsa&lt;/b&gt;<br>ny rad</p>')
-    expect(pageHTML([{ type: 'choices', choices: [{ label: 'Ut "nu"?', to: '302' }] }])).toContain('data-choice="0"><span>1</span>Ut &quot;nu&quot;?')
+    expect(pageHTML([{ type: 'choices', choices: [{ label: 'Ut "nu"?', to: '302' }] }])).toContain('data-choice="0">Ut &quot;nu&quot;?')
   })
 })
