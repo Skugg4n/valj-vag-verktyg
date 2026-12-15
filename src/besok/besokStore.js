@@ -3,14 +3,19 @@
 // can be tested without a browser.
 //
 //   state = { visits: { [id]: visit }, dirty: [id], deleted: [id], synced: [id], deletedKoder: [kod] }
-//   visit = { id, skola, stad, datum, mallId, mallMd?, klasser: [klass], borttagnaKoder?, uppdaterad }
-//   klass = { id, kod, klass, larare, slut }
+//   visit = { id, skola, stad, datum, mallId, mallMd?, klasser: [klass], borttagnaKoder?, kontakt?, epost?, skickad?, uppdaterad }
+//   klass = { id, kod, larkod, klass, larare, slut, vag?, slutAv?, larSett?, fore? }
 //
 // `kod` is what the class types at olabelin.se/klass. `mallMd` is the story
 // as it was when the first ending was written, so the class keeps the text
 // they heard even if the template is improved later.
+//
+// `larkod` is the teacher's code: whoever has it may write on the ending.
+// `slutAv` says who wrote last ('larare' or nothing), `larSett` is the time of
+// the newest teacher version taken in here, and `fore` is the ending as it was
+// before the teacher wrote. `vag` is the way the class took (vag.js).
 
-import { nyKod } from './kod.js'
+import { nyKod, nyLarkod, arKod } from './kod.js'
 
 export const STORE_KEY = 'vv-besok-v1'
 
@@ -38,26 +43,70 @@ export function allKoder(state) {
 }
 
 export function newKlass(taken = []) {
-  return { id: newId(), kod: nyKod(taken), klass: '', larare: '', slut: '' }
+  return { id: newId(), kod: nyKod(taken), larkod: nyLarkod(), klass: '', larare: '', slut: '' }
 }
 
 export function newVisit(mallId = '', taken = []) {
   return { id: newId(), skola: '', stad: '', datum: today(), mallId, klasser: [newKlass(taken)], uppdaterad: 0 }
 }
 
-/** Classes from before codes existed get one. Returns the same visit if nothing was missing. */
+/** Classes without codes, or with one of the first kind (TIGER 42, never given
+ *  out to a class), get new ones. Returns the same visit if nothing was missing. */
 export function ensureKoder(visit, taken = []) {
-  if ((visit.klasser || []).every(k => k.kod)) return visit
+  if ((visit.klasser || []).every(k => arKod(k.kod) && k.larkod)) return visit
   const used = [...taken]
+  const gamla = []
+  const klasser = visit.klasser.map(k => {
+    if (arKod(k.kod)) return { ...k, larkod: k.larkod || nyLarkod() }
+    if (k.kod) gamla.push(k.kod)
+    const kod = nyKod(used)
+    used.push(kod)
+    return { ...k, kod, larkod: k.larkod || nyLarkod() }
+  })
+  return { ...visit, klasser, borttagnaKoder: [...(visit.borttagnaKoder || []), ...gamla] }
+}
+
+/** Other words for a class. The old code stops working. */
+export function bytKod(visit, klassId, taken = []) {
+  const old = visit.klasser.find(k => k.id === klassId)
+  if (!old) return visit
   return {
     ...visit,
-    klasser: visit.klasser.map(k => {
-      if (k.kod) return k
-      const kod = nyKod(used)
-      used.push(kod)
-      return { ...k, kod }
-    }),
+    klasser: visit.klasser.map(k => (k.id === klassId ? { ...k, kod: nyKod(taken) } : k)),
+    borttagnaKoder: [...(visit.borttagnaKoder || []), old.kod].filter(Boolean),
   }
+}
+
+/** Ola writes: the ending is his again, until a teacher writes next time. */
+export function skrivSlut(klass, slut) {
+  const { slutAv, ...k } = klass // eslint-disable-line no-unused-vars
+  return { ...k, slut }
+}
+
+/** Take in what teachers have written since last time.
+ *  `larare` = { [klassId]: { slut, av, tid } }. A teacher's new version always
+ *  comes in; what was here is kept in `fore`. Same visit back if nothing is new. */
+export function taInLarare(visit, larare) {
+  let nytt = false
+  const klasser = (visit.klasser || []).map(k => {
+    const l = larare?.[k.id]
+    if (!l || l.av !== 'larare' || !(l.tid > (k.larSett || 0))) return k
+    nytt = true
+    return { ...k, slut: l.slut, slutAv: 'larare', larSett: l.tid, fore: k.slutAv === 'larare' ? k.fore || '' : k.slut || '' }
+  })
+  return nytt ? { ...visit, klasser } : visit
+}
+
+/** The same for everything on this computer. Nothing is marked as unsent: the
+ *  cloud already has it. `larare` = { [visitId]: { [klassId]: ... } }. */
+export function taInAllaLarare(state, larare) {
+  let visits = state.visits
+  for (const [id, l] of Object.entries(larare || {})) {
+    if (!visits[id]) continue
+    const v = taInLarare(visits[id], l)
+    if (v !== visits[id]) visits = { ...visits, [id]: v }
+  }
+  return visits === state.visits ? state : { ...state, visits }
 }
 
 /** Take a class out of a visit, remembering its code so the public copy is removed too. */
@@ -80,6 +129,7 @@ export function publicKlass(visit, klass, mallMd) {
     slut: klass.slut || '',
     datum: visit.datum,
     uppdaterad: visit.uppdaterad || 0,
+    ...(klass.vag?.length ? { vag: klass.vag } : {}),
   }
 }
 

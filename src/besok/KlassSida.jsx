@@ -1,25 +1,30 @@
 import { useEffect, useMemo, useState } from 'react'
 import { parseKlassMall } from './klassMall.js'
-import { normKod, arKod, visaKod } from './kod.js'
-import { fetchKlass } from './besokSync.js'
+import { tolkaKod, arKod, arLarkod, visaKod, visaLarkod } from './kod.js'
+import { fetchKlass, fetchLarare } from './besokSync.js'
+import LarareSida from './LarareSida.jsx'
+import PdfKnapp from './PdfKnapp.jsx'
 import KlassReader from './KlassReader.jsx'
 import './besok.css'
 
 // /klass and /klass/<kod>: a class types its code and reads its own story,
-// with its own ending. No login.
+// with its own ending. The teacher's code opens the teacher's page. No login.
+const dekoda = s => { try { return decodeURIComponent(s) } catch { return s } }
+const visa = k => (arLarkod(k) ? visaLarkod(k) : visaKod(k))
 export default function KlassSida({ kod: fromPath = '' }) {
-  const start = normKod(fromPath || new URLSearchParams(window.location.search).get('kod'))
+  const start = tolkaKod(dekoda(fromPath) || new URLSearchParams(window.location.search).get('kod'))
   const [kod, setKod] = useState(start)
-  const [input, setInput] = useState(start ? visaKod(start) : '')
+  const [input, setInput] = useState(start ? visa(start) : '')
   const [data, setData] = useState(null)
   const [state, setState] = useState(start ? 'loading' : 'ask') // ask | loading | missing | error | read
 
   useEffect(() => {
     if (!kod) return
-    if (!arKod(kod)) { setState('missing'); return }
+    const larare = arLarkod(kod)
+    if (!larare && !arKod(kod)) { setState('missing'); return }
     let gone = false
     setState('loading')
-    fetchKlass(kod).then(
+    ;(larare ? fetchLarare(kod) : fetchKlass(kod)).then(
       d => { if (!gone) { setData(d); setState(d ? 'read' : 'missing') } },
       () => { if (!gone) setState('error') },
     )
@@ -32,12 +37,16 @@ export default function KlassSida({ kod: fromPath = '' }) {
 
   const go = e => {
     e.preventDefault()
-    const k = normKod(input)
+    const k = tolkaKod(input)
     if (!k) return
     window.history.replaceState(null, '', `/klass/${k}`)
     if (k === kod) setState(s => (s === 'read' ? s : 'missing'))
     setKod(k)
+    setInput(visa(k))
   }
+  const close = () => { window.history.replaceState(null, '', '/klass'); setData(null); setKod(''); setInput(''); setState('ask') }
+
+  if (state === 'read' && mall && arLarkod(kod)) return <LarareSida larkod={kod} data={data} onClose={close} />
 
   if (state === 'read' && mall) {
     return (
@@ -45,7 +54,8 @@ export default function KlassSida({ kod: fromPath = '' }) {
         mall={mall}
         vars={data.vars || {}}
         slut={data.slut || ''}
-        onClose={() => { window.history.replaceState(null, '', '/klass'); setData(null); setKod(''); setInput(''); setState('ask') }}
+        endAction={vag => (vag ? <PdfKnapp className="kb-vidare" data={{ mall, vag, vars: data.vars, slut: data.slut, datum: data.datum }} /> : null)}
+        onClose={close}
       />
     )
   }
@@ -60,7 +70,7 @@ export default function KlassSida({ kod: fromPath = '' }) {
           className="ks-input"
           value={input}
           onChange={e => setInput(e.target.value)}
-          placeholder="TIGER 42"
+          placeholder="BLYG TIGER"
           autoFocus
           autoComplete="off"
           autoCapitalize="characters"
@@ -68,7 +78,7 @@ export default function KlassSida({ kod: fromPath = '' }) {
           aria-label="Klassens kod"
         />
         <button className="bp-go" type="submit" disabled={state === 'loading'}>{state === 'loading' ? 'Letar…' : 'Läs berättelsen'}</button>
-        {state === 'missing' && <p className="ks-msg">Hittar ingen berättelse med koden {visaKod(kod)}. Kolla att ordet och siffrorna stämmer.</p>}
+        {state === 'missing' && <p className="ks-msg">Hittar ingen berättelse med koden {visa(kod)}. Kolla att orden stämmer.</p>}
         {state === 'error' && <p className="ks-msg">Det gick inte att hämta berättelsen just nu. Kolla nätet och försök igen.</p>}
       </form>
     </div>

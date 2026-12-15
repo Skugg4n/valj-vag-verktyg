@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  loadState, saveState, putVisit, removeVisit, markSent, markDeleted, markKodDeleted, mergeRemote, publicKlass,
+  loadState, saveState, putVisit, removeVisit, markSent, markDeleted, markKodDeleted, mergeRemote, taInAllaLarare,
 } from './besokStore.js'
-import { pullVisits, pushVisit, deleteVisit, deleteKlass } from './besokSync.js'
+import { pullVisits, pullLarare, pushVisit, deleteVisit, deleteKlass } from './besokSync.js'
 import { MALLAR } from './mallar.js'
 
 const mallMdFor = visit => visit.mallMd || MALLAR.find(m => m.id === visit.mallId)?.md || ''
@@ -42,9 +42,10 @@ export function useBesok(uid) {
     for (const id of dirty) {
       const v = visits[id]
       if (!v) continue
-      const md = mallMdFor(v)
-      const publics = v.klasser.map(k => publicKlass(v, k, md)).filter(Boolean)
-      try { await pushVisit(v, uid, publics); apply(s => markSent(s, id, v.uppdaterad)) } catch { ok = false }
+      try {
+        const larare = await pushVisit(v, uid, mallMdFor(v))
+        apply(s => taInAllaLarare(markSent(s, id, v.uppdaterad), { [id]: larare }))
+      } catch { ok = false }
     }
     busy.current = false
     if (!ok) { setSync('offline'); return }
@@ -59,8 +60,8 @@ export function useBesok(uid) {
     if (!uid || busy.current) return
     busy.current = true
     try {
-      const remote = await pullVisits()
-      apply(s => mergeRemote(s, remote))
+      const [remote, larare] = await Promise.all([pullVisits(), pullLarare()])
+      apply(s => taInAllaLarare(mergeRemote(s, remote), larare))
       pulled.current = true
     } catch {
       setSync(ref.current.dirty.length ? 'offline' : 'idle')

@@ -68,12 +68,44 @@ service cloud.firestore {
     }
 
     // What a class reads afterwards at olabelin.se/klass: the story, the
-    // class's names and its ending, under an easy code ("tiger42"). Anyone
-    // who has the code may open it; nobody can list the codes; only Ola writes.
+    // class's names and its ending, under an easy code ("blygtiger"). Anyone
+    // who has the code may open it; nobody can list the codes; only Ola writes,
+    // except that the ending may be set to exactly what the class's teacher has
+    // in larare/{larkod} (which takes the teacher's code to change).
     match /klass/{kod} {
+      function teachersEnding() {
+        let larkod = get(/databases/$(database)/documents/klassnyckel/$(kod)).data.larkod;
+        let larare = getAfter(/databases/$(database)/documents/larare/$(larkod)).data;
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['slut'])
+          && larare.kod == kod
+          && larare.av == 'larare'
+          && request.resource.data.slut == larare.slut;
+      }
       allow get: if true;
       allow list: if isAdmin();
-      allow write: if isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || teachersEnding();
+    }
+
+    // Which teacher's code belongs to a class. Never readable: it is the secret
+    // the rule above checks against.
+    match /klassnyckel/{kod} {
+      allow read, write: if isAdmin();
+    }
+
+    // The ending as the teacher may change it. The document id is the teacher's
+    // code, random and never listed: having it is the right to write.
+    match /larare/{larkod} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['slut', 'av', 'slutTid'])
+        && request.resource.data.slut is string
+        && request.resource.data.slut.size() <= 30000
+        && request.resource.data.av == 'larare'
+        && request.resource.data.slutTid == request.time
+      );
     }
 
     // Pseudonymous analytics event log (append-only). Anyone signed in (incl.

@@ -227,3 +227,10 @@ Inga pilar, sidnummer eller siffror i boken. Klick på högersidan bläddrar fra
 
 ### 2026-12-15: besöksdelen går att öppna utan nät (v0.36.0)
 En service worker med räckvidd bara `/besok` håller en komplett kopia. Versioner blandas aldrig: en ny version visas först när alla dess filer är hämtade, annars används den sparade. Utanför `/besok` finns ingen service worker. Utan nät räcker det att Ola har loggat in på datorn förut, eftersom besöken redan ligger där. Molnet kontrollerar alltid den riktiga inloggningen.
+
+### 2026-12-15: lärarkod utan server (v0.37.0)
+Läraren har ingen inloggning. Dokumentets id i `larare/{larkod}` ÄR rätten att skriva: slumpat, aldrig listbart. Läraren skriver slutet där och i `klass/{kod}` i samma steg. Regeln för `klass` släpper bara igenom exakt den text som står i lärarens dokument, och vilken lärarkod som hör till klassen slås upp i `klassnyckel/{kod}`, som ingen utom Ola kan läsa. Lägg aldrig lärarkoden i `klass`, det dokumentet är öppet.
+- Krock: en lärarversion som Ola inte har sett kommer alltid in och skrivs aldrig över av en sparning från besöket. Det som stod innan ligger kvar i `fore` (hos Ola) och `grund` (hos läraren).
+- Klasskoderna slås upp i ordlistorna i `kod.js`. Ta aldrig bort eller ändra ett ord där, lägg bara till. Bara en-ord, och inget som kan läsas som en kommentar om ett barn eller en lärare.
+- PDF:en följer måtten i Olas PDF:er till Källskolan (april 2026): försättsblad, Times 12/18, `* * *` mellan sidor, "Klassens slut" på egen sida. Ändra inte formen utan att Ola bett om det.
+- Vägen sparas när slutet nås genom valen från början. När ett slut är skrivet ändras den inte.

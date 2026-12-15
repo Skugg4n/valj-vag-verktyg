@@ -34,10 +34,12 @@ export default function besokOffline() {
         const chunks = Object.values(bundle).filter(f => f.type === 'chunk')
         const entry = chunks.find(c => c.isEntry)
         const besok = chunks.find(c => c.facadeModuleId?.endsWith('/src/besok/BesokApp.jsx'))
+        // The PDF maker is loaded when asked for, but must be there without a network.
+        const pdf = chunks.find(c => Object.keys(c.modules).some(m => m.endsWith('/src/besok/pdf.js')))
         const page = bundle['index.html']
-        if (!entry || !besok || !page) this.error('besok-offline: hittar inte besöksdelen i bygget')
+        if (!entry || !besok || !pdf || !page) this.error('besok-offline: hittar inte besöksdelen i bygget')
         const html = offlineHtml(String(page.source))
-        const files = filesFor(bundle, [entry.fileName, besok.fileName])
+        const files = filesFor(bundle, [entry.fileName, besok.fileName, pdf.fileName])
         const version = createHash('sha256').update(html + files.join()).digest('hex').slice(0, 12)
         this.emitFile({ type: 'asset', fileName: 'besok-files.json', source: JSON.stringify({ version, files, html }) })
       },

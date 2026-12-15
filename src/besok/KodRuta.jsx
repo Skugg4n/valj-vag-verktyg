@@ -1,8 +1,10 @@
 import { useMemo } from 'react'
 import qrcode from 'qrcode-generator'
-import { visaKod, klassUrl, KLASS_SIDA } from './kod.js'
+import { kodOrd, klassUrl, KLASS_SIDA } from './kod.js'
 
-// The last thing on the projector: where the class finds its story again.
+// The last thing on the projector: where the class finds its story again. The
+// two words are what the children take home. The QR code is small, for the
+// teacher or anyone with a phone.
 export default function KodRuta({ kod }) {
   const svg = useMemo(() => {
     const qr = qrcode(0, 'M')
@@ -13,7 +15,7 @@ export default function KodRuta({ kod }) {
   return (
     <aside className="bc-kodruta">
       <div className="bc-kodruta-adress">{KLASS_SIDA}</div>
-      <div className="bc-kodruta-kod">{visaKod(kod)}</div>
+      <div className="bc-kodruta-kod">{kodOrd(kod).map(o => <div key={o}>{o}</div>)}</div>
       <div className="bc-kodruta-qr" aria-label="QR-kod till klassens berättelse" dangerouslySetInnerHTML={{ __html: svg }} />
     </aside>
   )

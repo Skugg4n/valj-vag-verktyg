@@ -120,12 +120,18 @@
 | BesokProv | src/besok/BesokProv.jsx | Try a template without saving (opened from BesokApp) | → KlassReader |
 | BesokApp | src/besok/BesokApp.jsx | /besok: admin gate, visit list, visit view with classes, SlutEditor (the ending, in KlassReader's end slot) | → useBesok, KlassReader |
 | besokStore | src/besok/besokStore.js | Pure local-first state for visits: putVisit, removeVisit, markSent, mergeRemote, localStorage load/save | → useBesok |
-| besokSync | src/besok/besokSync.js | Firestore `besok` collection: pullVisits (server only), pushVisit, deleteVisit, with timeout | → useBesok |
+| besokSync | src/besok/besokSync.js | Firestore `besok`, `klass`, `klassnyckel`, `larare`: pullVisits/pullLarare (server only), pushVisit (one transaction), fetchLarare, sparaLarare, with timeout | → useBesok |
 | useBesok | src/besok/useBesok.js | Hook: save locally at once, debounce to cloud, retry on `online` and every 20 s | → BesokApp |
 | offline | src/besok/offline.js | Registers the service worker, remembers the admin uid on this computer | → BesokApp |
 | besok-sw | public/besok-sw.js | Service worker, scope /besok only: complete copy of the visit centre, newest version when online | → besok-files.json |
 | besokOffline.build | besokOffline.build.js | Vite build step: writes dist/besok-files.json (version, page, files needed by /besok) | → vite.config.js |
-| kod | src/besok/kod.js | Class codes: word list, nyKod, normKod, visaKod, klassUrl | → besokStore, KodRuta, KlassSida |
+| kod | src/besok/kod.js | Class codes (two words, HUR + VEM), forgiving reading (tolkaKod), teacher codes (nyLarkod, arLarkod), klassUrl | → besokStore, KodRuta, KlassSida |
+| vag | src/besok/vag.js | The way a class took: vagFrom, vagOk, vagText (all text of the PDF), klassNamn, langtDatum, pdfNamn | → KlassReader, pdf, skolMejl |
+| pdf | src/besok/pdf.js (+ laddaPdf.js, PdfKnapp.jsx, src/assets/pdf/) | storyPdf and lappPdf with jsPDF, loaded only when asked for | → BesokApp, LarareSida, KlassSida, LappVy |
+| LarareSida | src/besok/LarareSida.jsx | The teacher's page behind a teacher code: write on the ending, read, PDF. No login | → KlassSida, besokSync |
+| LappVy | src/besok/LappVy.jsx | After the visit: mail to the contact person, sheets to print, sent or not | → BesokApp |
+| skolMejl | src/besok/skolMejl.js | Subject and text of the mail to the school | → LappVy |
+| besokSkolan.test | src/__tests__/besokSkolan.test.js | The way, the text of the PDF, names, the mail | → vag, skolMejl |
 | KodRuta | src/besok/KodRuta.jsx | End slide on the projector: address, code, QR (qrcode-generator) | → BesokApp |
 | KlassSida | src/besok/KlassSida.jsx | /klass and /klass/<kod>: public, no login, reads `klass/{kod}` and shows it in KlassReader | → besokSync, KlassReader |
 | olabelin.se/klass | ~/Projects/olabelin-start-site/klass/index.html | Static code box on olabelin.se that forwards to verkstaden.olabelin.se/klass/<kod>. Deploy: `python3 deploy.py klass klass` | → KlassSida |

@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.37.0 — Lärarkod, PDF och mejl till skolan, roligare klasskoder — 2026-12-15
+
+### Added
+- Lärarkod per klass (åtta tecken). På `/klass` öppnar den en lärarsida där läraren skriver vidare på slutet. Det sparas löpande och syns direkt för klassen.
+- Berättelsen som PDF, med den väg klassen valde och slutet de skrev. Samma form som PDF:erna till Källskolan 2026. Finns på besöket, på lärarsidan och sist i boken på `/klass`.
+- "Mejl och lappar till skolan" på besöket: färdigt mejl till kontaktpersonen, en lapp per klass som PDF, och en ruta för att bocka av att det är skickat.
+- Har läraren ändrat slutet syns det på besöket, och slutet från besöket går att ta tillbaka.
+
+### Changed
+- Klasskoden är två ord (FÖRKYLD ÄLG) i stället för ett ord och två siffror. Stavfel och omvänd ordning förlåts. "Andra ord" ger klassen en ny kod.
+- Mindre QR-kod på slutbilden, orden är störst.
+
+### Fixed
+- Den svarta bakgrunden tog slut på sidor som är längre än skärmen.
+
 ## v0.36.0 — Besökscentralen går att öppna utan nät — 2026-12-15
 
 ### Added

@@ -65,8 +65,8 @@
 /* The class code: one slide, nothing else on it. */
 .bc-kodruta { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 1.6em; background: #1a1a1a; color: #fff; padding: 1.4em 1em; font-family: Oswald, Impact, 'Arial Narrow', sans-serif; text-transform: uppercase; }
 .bc-kodruta-adress { font-size: 1em; font-weight: 400; letter-spacing: .12em; text-transform: none; }
-.bc-kodruta-kod { font-size: 3.4em; font-weight: 700; letter-spacing: .03em; line-height: 1.05; color: #ffcc00; margin: .12em 0 .32em; }
-.bc-kodruta-qr { width: 5.2em; background: #fff; padding: .3em; line-height: 0; }
+.bc-kodruta-kod { font-size: 2.7em; font-weight: 700; letter-spacing: .03em; line-height: 1.22; color: #ffcc00; margin: .14em 0 .3em; }
+.bc-kodruta-qr { width: 1.9em; background: #fff; padding: .16em; line-height: 0; }
 .bc-kodruta-qr svg { width: 100%; height: auto; display: block; }
 .kb-card { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: #1a1a1a; font-size: min(4.4vw, 7.8vh); cursor: default; animation: kb-fade .4s ease-in-out; }
 .kb-card .bc-kodruta { margin: 0; padding: 0; background: none; }
@@ -166,7 +166,7 @@
 .bc-slut-bar { margin-top: 1.4em; font: 400 13px/1 Oswald, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #777; }
 .bc-slut-bar .kr-btn { border: 0; border-bottom: 2px solid #ffcc00; border-radius: 0; padding: 4px 0; color: #111; font-weight: 700; letter-spacing: inherit; text-transform: inherit; }
 
-.bp-shell { background: #1a1a1a; padding: 48px 16px; font-family: Georgia, serif; color: #222; }
+.bp-shell { box-sizing: border-box; height: max-content; flex-shrink: 0; background: #1a1a1a; padding: 48px 16px; font-family: Georgia, serif; color: #222; }
 .bp-card { background: #fff; border-radius: 0; padding: 40px 44px 36px; }
 @media (max-width: 560px) { .bp-card { padding: 28px 22px; } }
 .bp-kicker, .bc-sync, .bc-link, .bc-ord, .bc-date, .bp-field, .bp-keys, .bc-kod { font-family: Oswald, 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .1em; }
@@ -225,3 +225,19 @@
   .kr-shell:not(.kb-shell) .kr-btn[aria-label] { display: none; }
 }
 .bc-version { font: 400 11px/1.4 Oswald, 'Arial Narrow', sans-serif; letter-spacing: .06em; color: #767676; margin: 28px 0 0; }
+/* After the ending: the PDF, the teacher's page, the mail to the school. */
+.kb-efter .kb-vidare:disabled, .kr-page .kb-vidare:disabled { opacity: .5; cursor: default; }
+.kr-page .kb-vidare { position: static; display: block; margin: 1.8em 0 0; font-size: .85em; }
+.ls-hint { margin: 14px 0 0; }
+.ls-slut { display: block; box-sizing: border-box; width: 100%; min-height: 12em; margin: 22px 0 0; font: 400 19px/1.55 Georgia, serif; color: #222; background: none; border: 0; border-left: 3px solid #ffcc00; border-radius: 0; padding: 0 0 0 18px; resize: none; overflow: hidden; }
+.ls-slut:focus { outline: none; }
+.ls-slut::placeholder { color: #bbb; font-style: italic; }
+.bc-mejl { font-size: 16px; overflow: auto; resize: vertical; }
+.ls-rad { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
+.ls-knappar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 20px; }
+a.bc-big { text-decoration: none; display: inline-block; }
+.bc-kontakt { gap: 24px; margin-top: 24px; }
+.bc-kod .bc-link { margin-left: 12px; }
+.bc-klass-efter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 16px; }
+.bc-bock { display: flex; align-items: center; gap: 12px; margin-top: 36px; padding-top: 20px; border-top: 2px solid #111; font: 700 15px/1.2 Oswald, 'Arial Narrow', sans-serif; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.bc-bock input { width: 22px; height: 22px; margin: 0; accent-color: #ffcc00; }

@@ -6,11 +6,14 @@ import { MALLAR } from './mallar.js'
 import { checkKlassMall, parseKlassMall } from './klassMall.js'
 import { useBesok } from './useBesok.js'
 import {
-  listVisits, newVisit, newKlass, visitTitle, wordCount, today, allKoder, ensureKoder, dropKlass as dropKlassFrom,
+  listVisits, newVisit, newKlass, visitTitle, wordCount, today, allKoder, ensureKoder, bytKod, skrivSlut, dropKlass as dropKlassFrom,
 } from './besokStore.js'
 import { visaKod, KLASS_SIDA } from './kod.js'
 import KodRuta from './KodRuta.jsx'
 import KlassReader from './KlassReader.jsx'
+import LappVy from './LappVy.jsx'
+import PdfKnapp from './PdfKnapp.jsx'
+import { vagOk, langtDatum } from './vag.js'
 import BesokProv from './BesokProv.jsx'
 import { keepOffline, rememberUid, forgetUid, rememberedUid } from './offline.js'
 import './besok.css'
@@ -83,6 +86,7 @@ function Central({ uid }) {
   const [openId, setOpenId] = useState(null)
   const [run, setRun] = useState(null) // { klassId, atEnd }
   const [prov, setProv] = useState(false)
+  const [lapp, setLapp] = useState(false)
   const [offlineReady, setOfflineReady] = useState(false)
   useEffect(() => { if (import.meta.env.PROD) keepOffline().then(setOfflineReady) }, [])
   const visits = useMemo(() => listVisits(state), [state])
@@ -107,17 +111,23 @@ function Central({ uid }) {
       const setSlut = slut => save({
         ...visit,
         mallMd: visit.mallMd || (slut.trim() ? shipped?.md : undefined) || undefined,
-        klasser: visit.klasser.map(k => (k.id === klass.id ? { ...k, slut } : k)),
+        klasser: visit.klasser.map(k => (k.id === klass.id ? skrivSlut(k, slut) : k)),
       })
+      // The way the class took, for the PDF. Once there is an ending it stays.
+      const setVag = vag => {
+        if ((klass.vag && klass.slut.trim()) || klass.vag?.join() === vag.join()) return
+        save({ ...visit, klasser: visit.klasser.map(k => (k.id === klass.id ? { ...k, vag } : k)) })
+      }
       return (
         <KlassReader
-          key={klass.id + (run.atEnd ? '-slut' : '')}
+          key={`${klass.id}-${run.atEnd ? 'slut' : ''}-${klass.larSett || 0}`}
           mall={mall}
           vars={{ klass: klass.klass, larare: klass.larare, skola: visit.skola, stad: visit.stad }}
           startAtEnd={run.atEnd}
           slut={klass.slut || ''}
           renderEnd={() => <SlutEditor value={klass.slut} onChange={setSlut} sync={sync} kod={klass.kod} />}
           onSlut={setSlut}
+          onVag={setVag}
           endBar={<><span className="bc-ord">{wordCount(klass.slut || '')} ord</span><SyncBadge sync={sync} /></>}
           endCard={klass.kod ? <KodRuta kod={klass.kod} /> : null}
           onClose={() => setRun(null)}
@@ -125,6 +135,8 @@ function Central({ uid }) {
       )
     }
   }
+
+  if (visit && lapp) return <LappVy visit={visit} sync={sync} onSave={save} onBack={() => setLapp(false)} />
 
   if (visit) {
     return (
@@ -135,6 +147,7 @@ function Central({ uid }) {
         onSave={save}
         onBack={() => setOpenId(null)}
         onRun={(klassId, atEnd) => setRun({ klassId, atEnd })}
+        onLapp={() => setLapp(true)}
         onRemove={() => { remove(visit.id); setOpenId(null) }}
       />
     )
@@ -163,7 +176,7 @@ function Central({ uid }) {
               <button className="bc-row" onClick={() => setOpenId(v.id)}>
                 <span className="bc-row-main">
                   <strong>{visitTitle(v)}</strong>
-                  <span>{v.klasser.map(k => k.klass).filter(Boolean).join(' · ') || 'Inga klasser ännu'}</span>
+                  <span>{v.klasser.map(k => k.klass).filter(Boolean).join(' · ') || 'Inga klasser ännu'}{v.skickad ? ' · skickat till skolan' : ''}</span>
                 </span>
                 <span className={`bc-date${v.datum === idag ? ' bc-today' : ''}`}>{v.datum === idag ? 'Idag' : v.datum}</span>
               </button>
@@ -177,8 +190,10 @@ function Central({ uid }) {
   )
 }
 
-function VisitView({ visit, taken, sync, onSave, onBack, onRun, onRemove }) {
+function VisitView({ visit, taken, sync, onSave, onBack, onRun, onLapp, onRemove }) {
   const mall = MALLAR.find(m => m.id === visit.mallId)
+  // The story as this visit read it, for the PDF.
+  const last = useMemo(() => (visit.mallMd ? parseKlassMall(visit.mallMd) : mall), [visit.mallMd, mall])
   const problems = useMemo(() => (mall ? checkKlassMall(mall) : ['Välj en berättelse.']), [mall])
   const set = patch => onSave({ ...visit, ...patch })
   const setKlass = (id, patch) => set({ klasser: visit.klasser.map(k => (k.id === id ? { ...k, ...patch } : k)) })
@@ -186,6 +201,13 @@ function VisitView({ visit, taken, sync, onSave, onBack, onRun, onRemove }) {
   const dropKlass = k => {
     if (k.slut.trim() && !window.confirm(`Ta bort ${k.klass || 'klassen'}? Slutet som är skrivet försvinner.`)) return
     onSave(dropKlassFrom(visit, k.id))
+  }
+  const nyaOrd = k => {
+    if ((visit.skickad || k.slut.trim()) && !window.confirm(`Ge ${k.klass || 'klassen'} en ny kod? ${visaKod(k.kod)} slutar fungera.`)) return
+    onSave(bytKod(visit, k.id, taken))
+  }
+  const taTillbaka = k => {
+    if (window.confirm(`Ta tillbaka slutet som det var innan läraren skrev? Lärarens text försvinner.`)) onSave({ ...visit, klasser: visit.klasser.map(x => (x.id === k.id ? skrivSlut(x, x.fore || '') : x)) })
   }
   const dropVisit = () => {
     if (window.confirm(`Ta bort besöket ${visitTitle(visit)} med alla klasser och slut?`)) onRemove()
@@ -238,13 +260,33 @@ function VisitView({ visit, taken, sync, onSave, onBack, onRun, onRemove }) {
                     {ord ? 'Skriv vidare på slutet' : 'Skriv slutet'}
                   </button>
                   <span className="bc-ord">{ord ? `Slutet: ${ord} ord` : 'Inget slut ännu'}</span>
-                  {klar && k.kod && <span className="bc-kod" title={`Klassen skriver koden på ${KLASS_SIDA}`}>Kod: <strong>{visaKod(k.kod)}</strong></span>}
+                  {klar && k.kod && (
+                    <span className="bc-kod" title={`Klassen skriver koden på ${KLASS_SIDA}`}>
+                      <strong>{visaKod(k.kod)}</strong>
+                      <button className="bc-link" onClick={() => nyaOrd(k)}>Andra ord</button>
+                    </span>
+                  )}
                 </div>
+                {klar && (k.slutAv === 'larare' || (k.slut.trim() && vagOk(last, k.vag))) && (
+                  <div className="bc-klass-efter">
+                    {k.slut.trim() && vagOk(last, k.vag) && (
+                      <PdfKnapp className="bc-link" data={{ mall: last, vag: k.vag, vars: { klass: k.klass, larare: k.larare, skola: visit.skola, stad: visit.stad }, slut: k.slut, datum: visit.datum }}>Berättelsen som PDF</PdfKnapp>
+                    )}
+                    {k.slutAv === 'larare' && <span className="bc-ord">Läraren skrev senast, {langtDatum(today(new Date(k.larSett)))}</span>}
+                    {k.slutAv === 'larare' && k.fore?.trim() && k.fore !== k.slut && <button className="bc-link" onClick={() => taTillbaka(k)}>Ta tillbaka vårt slut</button>}
+                  </div>
+                )}
               </div>
             )
           })}
         </div>
         <button className="bc-add" onClick={addKlass}>+ Lägg till klass</button>
+
+        <h2 className="bc-h2">Efter besöket</h2>
+        <div className="ls-knappar">
+          <button className="bc-big bc-big-2" onClick={onLapp}>Mejl och lappar till skolan</button>
+          {visit.skickad && <span className="bc-ord">Skickat {langtDatum(visit.skickad)}</span>}
+        </div>
 
         <div className="bc-foot">
           <button className="bc-link bc-danger" onClick={dropVisit}>Ta bort besöket</button>

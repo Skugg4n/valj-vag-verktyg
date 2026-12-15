@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { applyVars } from './storyVars.js'
 import { endNodeId } from './klassMall.js'
+import { vagFrom, vagOk } from './vag.js'
 import { sceneBlocks, paginate, toSpreads, pageHTML } from './bokSidor.js'
 import './besok.css'
 
@@ -12,6 +13,8 @@ import './besok.css'
 // The end scene is a slot (`renderEnd`) so that how a visit finishes can
 // differ: written live today, something else on a library visit tomorrow.
 // On a wide screen the ending is written inside the book itself (`onSlut`).
+// `onVag` is told the way taken when the ending is reached through the choices,
+// and `endAction(vag)` is what is offered below a finished ending (the PDF).
 
 const COVER = 'omslag'
 const BOOK_QUERY = '(min-width: 900px) and (min-height: 480px) and (min-aspect-ratio: 5/4)'
@@ -115,7 +118,7 @@ function BokSkriv({ title, value, onChange, onBack, onDone, navRef }) {
   )
 }
 
-export default function KlassReader({ mall, vars: varsIn, slut = '', renderEnd, onSlut, endBar, endCard, startAtEnd = false, onClose }) {
+export default function KlassReader({ mall, vars: varsIn, slut = '', renderEnd, onSlut, endBar, endCard, onVag, endAction, startAtEnd = false, onClose }) {
   // Callers hand in a fresh object every render: keep one per set of values.
   const varsKey = JSON.stringify(varsIn || {})
   const vars = useMemo(() => JSON.parse(varsKey), [varsKey])
@@ -189,6 +192,16 @@ export default function KlassReader({ mall, vars: varsIn, slut = '', renderEnd, 
   const page = Math.min(pos.page, count - 1)
   const lastPage = page >= count - 1
 
+  // The way here, if the story was read from the beginning without jumping.
+  const gatt = isEnd ? vagFrom(trail, pos.id, COVER) : null
+  const vag = gatt && vagOk(mall, gatt) ? gatt : null
+  const vagKey = vag ? vag.join() : ''
+  useEffect(() => {
+    if (vagKey) onVag?.(vagKey.split(','))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vagKey])
+  const efter = isEnd && lastPage && slut.trim() && endAction ? endAction(vag) : null
+
   const move = next => { setTrail(tr => [...tr, { id: pos.id, page }]); setPos(next) }
   const nextPage = () => {
     if (!lastPage) move({ id: pos.id, page: page + 1 })
@@ -248,7 +261,7 @@ export default function KlassReader({ mall, vars: varsIn, slut = '', renderEnd, 
       if (card) return
       const b = e.target.closest?.('[data-choice]')
       if (b) return choose(Number(b.dataset.choice))
-      if (e.target.closest?.('.kb-write')) return
+      if (e.target.closest?.('.kb-write, .kb-vidare')) return
       const r = bookRef.current.getBoundingClientRect()
       const dir = e.clientX > r.left + r.width * 0.498 ? 1 : -1
       if (inBook) skrivNav.current?.(dir)
@@ -271,6 +284,7 @@ export default function KlassReader({ mall, vars: varsIn, slut = '', renderEnd, 
             {inBook && endCard && (
               <button className="kb-vidare" onClick={e => { e.stopPropagation(); setCard(true) }}>Visa klassens kod</button>
             )}
+            {efter && <div className="kb-efter">{efter}</div>}
             <div className="kb-page kb-left kb-measure" ref={measureRef} aria-hidden="true" />
           </div>
         </div>
@@ -303,6 +317,7 @@ export default function KlassReader({ mall, vars: varsIn, slut = '', renderEnd, 
             ) : (
               paras.map((p, i) => <p key={i}>{p.split('\n').map((l, j) => <span key={j}>{j > 0 && <br />}{l}</span>)}</p>)
             )}
+            {efter}
             {!isEnd && !lastPage && (
               <button className="kr-next" onClick={nextPage}>Vidare →</button>
             )}

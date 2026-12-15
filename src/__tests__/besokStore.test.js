@@ -96,27 +96,41 @@ describe('besokStore', () => {
   })
 })
 
-import { normKod, visaKod, arKod, nyKod, ORD, klassUrl } from '../besok/kod.js'
-import { newKlass, ensureKoder, dropKlass, publicKlass, allKoder, markKodDeleted } from '../besok/besokStore.js'
+import {
+  normKod, visaKod, kodOrd, arKod, nyKod, tolkaKod, HUR, VEM, klassUrl, nyLarkod, arLarkod, visaLarkod,
+} from '../besok/kod.js'
+import {
+  newKlass, ensureKoder, bytKod, skrivSlut, taInLarare, taInAllaLarare, dropKlass, publicKlass, allKoder, markKodDeleted,
+} from '../besok/besokStore.js'
 import { parseRoute } from '../routing.js'
 
 describe('class codes', () => {
   test('however the class types it, it is the same code', () => {
-    expect(normKod(' Tiger 42 ')).toBe('tiger42')
-    expect(normKod('TIGER-42')).toBe('tiger42')
-    expect(visaKod('tiger42')).toBe('TIGER 42')
-    expect(arKod('tiger42')).toBe(true)
-    expect(arKod('tiger')).toBe(false)
-    expect(klassUrl('Tiger 42')).toBe('https://olabelin.se/klass/?kod=tiger42')
+    for (const t of ['Förkyld Älg', ' FÖRKYLD ÄLG ', 'forkyld alg', 'förkyldälg', 'fo\u0308rkyld a\u0308lg']) expect(normKod(t)).toBe('forkyldalg')
+    expect(visaKod('forkyldalg')).toBe('FÖRKYLD ÄLG')
+    expect(kodOrd('blygtiger')).toEqual(['BLYG', 'TIGER'])
+    expect(arKod('blygtiger')).toBe(true)
+    expect(arKod('tiger42')).toBe(false)
+    expect(klassUrl('Blyg Tiger')).toBe('https://olabelin.se/klass/?kod=blygtiger')
   })
 
-  test('words are plain: a to z, short, no doubles', () => {
-    expect(ORD.length).toBeGreaterThan(70)
-    for (const w of ORD) expect(w).toMatch(/^[a-z]{2,8}$/)
-    expect(new Set(ORD).size).toBe(ORD.length)
+  test('every pair is its own code, and never looks like a teacher code', () => {
+    const all = HUR.flatMap(h => VEM.map(v => normKod(h + v)))
+    expect(new Set(all).size).toBe(HUR.length * VEM.length)
+    expect(all.length).toBeGreaterThan(3000)
+    for (const k of all) { expect(k).toMatch(/^[a-z]{5,40}$/); expect(arLarkod(k)).toBe(false) }
   })
 
-  test('a new code is valid and never one that is taken', () => {
+  test('slips are forgiven, but a real code is never turned into another', () => {
+    expect(tolkaKod('tiger blyg')).toBe('blygtiger')
+    expect(tolkaKod('hikande pingvinn')).toBe('hickandepingvin')
+    expect(tolkaKod('prickig panda')).toBe('prickigpanda')
+    expect(tolkaKod('helt annat')).toBe('heltannat')
+    expect(tolkaKod('')).toBe('')
+    expect(tolkaKod('7KMP 4XQ2')).toBe('7kmp4xq2')
+  })
+
+  test('a new code is valid, never taken, and with fresh words as long as there are any', () => {
     const taken = []
     for (let i = 0; i < 300; i++) {
       const k = nyKod(taken)
@@ -124,16 +138,39 @@ describe('class codes', () => {
       expect(taken).not.toContain(k)
       taken.push(k)
     }
-    expect(nyKod(['tiger10'], () => 0)).toBe('tiger11')
+    const first = taken.slice(0, 10).flatMap(kodOrd)
+    expect(new Set(first).size).toBe(20)
   })
 
-  test('old classes get a code, classes with one keep it', () => {
-    const visit = v('a', { klasser: [{ id: '1', kod: 'panda12', klass: '2A', larare: '', slut: '' }, { id: '2', klass: '2B', larare: '', slut: '' }] })
-    const fixed = ensureKoder(visit, ['panda12'])
-    expect(fixed.klasser[0].kod).toBe('panda12')
-    expect(arKod(fixed.klasser[1].kod)).toBe(true)
+  test('teacher codes are random and easy to read', () => {
+    const many = Array.from({ length: 200 }, nyLarkod)
+    expect(new Set(many).size).toBe(200)
+    for (const k of many) expect(arLarkod(k)).toBe(true)
+    expect(visaLarkod('7kmp4xq2')).toBe('7KMP 4XQ2')
+  })
+
+  test('classes get the codes they lack, the first kind of code is replaced', () => {
+    const visit = v('a', { klasser: [
+      { id: '1', kod: 'blygtiger', larkod: '7kmp4xq2', klass: '2A', larare: '', slut: '' },
+      { id: '2', klass: '2B', larare: '', slut: '' },
+      { id: '3', kod: 'panda12', klass: '2C', larare: '', slut: 'Slut.' },
+    ] })
+    const fixed = ensureKoder(visit, ['blygtiger'])
+    expect(fixed.klasser[0]).toEqual(visit.klasser[0])
+    for (const k of fixed.klasser) { expect(arKod(k.kod)).toBe(true); expect(arLarkod(k.larkod)).toBe(true) }
+    expect(fixed.klasser[2].slut).toBe('Slut.')
+    expect(fixed.borttagnaKoder).toEqual(['panda12'])
     expect(ensureKoder(fixed)).toBe(fixed)
-    expect(arKod(newKlass().kod)).toBe(true)
+    const n = newKlass()
+    expect(arKod(n.kod) && arLarkod(n.larkod)).toBe(true)
+  })
+
+  test('other words for a class: the old code goes, the teacher keeps theirs', () => {
+    const visit = v('a', { klasser: [{ id: '1', kod: 'blygtiger', larkod: '7kmp4xq2', klass: '2A', larare: '', slut: 'x' }] })
+    const ny = bytKod(visit, '1', ['blygtiger'])
+    expect(ny.klasser[0].kod).not.toBe('blygtiger')
+    expect(ny.klasser[0].larkod).toBe('7kmp4xq2')
+    expect(ny.borttagnaKoder).toEqual(['blygtiger'])
   })
 
   test('a removed class leaves its code behind so the public copy goes too', () => {
@@ -152,18 +189,52 @@ describe('class codes', () => {
     expect(markKodDeleted(s, 'katt33').deletedKoder).toEqual(['panda12'])
   })
 
-  test('only a named class is published, with names and ending but nothing else', () => {
+  test('only a named class is published, and never the teacher code', () => {
     const visit = v('a', { uppdaterad: 9 })
     expect(publicKlass(visit, { id: '1', kod: 'panda12', klass: ' ', larare: '', slut: '' }, 'md')).toBeNull()
-    expect(publicKlass(visit, { id: '1', kod: 'panda12', klass: '4B', larare: 'Åsa', slut: 'Slut.' }, '#300 X')).toEqual({
-      kod: 'panda12', md: '#300 X', slut: 'Slut.', datum: '2027-02-10', uppdaterad: 9,
+    expect(publicKlass(visit, { id: '1', kod: 'panda12', larkod: '7kmp4xq2', klass: '4B', larare: 'Åsa', slut: 'Slut.', vag: ['300', '320'] }, '#300 X')).toEqual({
+      kod: 'panda12', md: '#300 X', slut: 'Slut.', datum: '2027-02-10', uppdaterad: 9, vag: ['300', '320'],
       vars: { klass: '4B', larare: 'Åsa', skola: 'Skolan', stad: 'Gnesta' },
     })
   })
 
   test('routes', () => {
     expect(parseRoute('/klass')).toEqual({ name: 'klass', kod: '' })
-    expect(parseRoute('/klass/tiger42')).toEqual({ name: 'klass', kod: 'tiger42' })
+    expect(parseRoute('/klass/blygtiger')).toEqual({ name: 'klass', kod: 'blygtiger' })
     expect(parseRoute('/klass/', 'verkstaden.olabelin.se')).toEqual({ name: 'klass', kod: '' })
+  })
+})
+
+describe('the teacher writes on', () => {
+  const visit = v('a', { uppdaterad: 5, klasser: [{ id: '1', kod: 'x', klass: '4B', larare: '', slut: 'Vårt slut.' }] })
+  const skrev = (slut, tid) => ({ 1: { slut, av: 'larare', tid } })
+
+  test('a new version comes in once, and the ending from the visit is kept', () => {
+    let a = taInLarare(visit, skrev('Längre slut.', 100))
+    expect(a.klasser[0]).toMatchObject({ slut: 'Längre slut.', fore: 'Vårt slut.', slutAv: 'larare', larSett: 100 })
+    expect(taInLarare(a, skrev('Längre slut.', 100))).toBe(a)
+    a = taInLarare(a, skrev('Ännu längre.', 200))
+    expect(a.klasser[0]).toMatchObject({ slut: 'Ännu längre.', fore: 'Vårt slut.' })
+  })
+
+  test('Ola writes after the teacher: his text stays until the teacher writes again', () => {
+    let a = taInLarare(visit, skrev('Längre slut.', 100))
+    a = { ...a, klasser: [skrivSlut(a.klasser[0], 'Olas nya.')] }
+    expect(taInLarare(a, skrev('Längre slut.', 100))).toBe(a)
+    const b = taInLarare(a, skrev('Lärarens nya.', 300))
+    expect(b.klasser[0]).toMatchObject({ slut: 'Lärarens nya.', fore: 'Olas nya.' })
+  })
+
+  test("Ola's own copy in the cloud is not a teacher's version", () => {
+    expect(taInLarare(visit, { 1: { slut: 'x', av: 'ola', tid: 900 } })).toBe(visit)
+    expect(taInLarare(visit, {})).toBe(visit)
+  })
+
+  test('taken in for all visits without marking anything as unsent', () => {
+    const s = { ...emptyState(), visits: { a: visit }, synced: ['a'] }
+    const n = taInAllaLarare(s, { a: skrev('Ny.', 1), borta: skrev('?', 1) })
+    expect(n.visits.a.klasser[0].slut).toBe('Ny.')
+    expect(n.dirty).toEqual([])
+    expect(taInAllaLarare(n, { a: skrev('Ny.', 1) })).toBe(n)
   })
 })
