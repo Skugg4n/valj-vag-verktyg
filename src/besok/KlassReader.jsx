@@ -169,7 +169,7 @@ export default function KlassReader({ mall, vars: varsIn, slut = '', renderEnd, 
     ro.observe(el)
     return () => ro.disconnect()
   }, [book])
-  useEffect(() => { document.fonts?.ready?.then(() => setFonts(1)) }, [])
+  useEffect(() => { document.fonts?.load?.('700 1em Oswald').catch(() => {}).then(() => document.fonts.ready).then(() => setFonts(1)) }, [])
   useLayoutEffect(() => {
     const m = measureRef.current
     if (!book || !m) return

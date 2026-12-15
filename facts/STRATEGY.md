@@ -215,9 +215,12 @@ is written.
 ## The class reader looks like a book, and pages are cut by measuring (2026-12-14)
 Ola reads aloud from something that looks like a book, and the old stand-alone book app broke after two pages. The book look now lives in KlassReader instead of in a second tool.
 - Pages are cut by measuring a hidden page (`bokSidor.paginate`), never by CSS columns and scrolling. Columns plus scroll is what made the old app lose count.
-- Writing never happens inside the book. The ending is written in the plain writing surface and can be shown as book pages ("Läs i boken").
+- The ending is written inside the book on wide screens (since v0.33.1, see below), and in the plain writing surface on narrow ones.
 - Wide screens get the book, narrow ones (phones on /klass) keep the plain page. Everything in the book is sized from the book's own width, so 1280x720 looks like 1920x1080.
-- Headings use the system's condensed bold face, not a web font, so the book does not depend on the network in a classroom.
+- Headings use Oswald, bundled with the app (`src/assets/oswald/`, since v0.35.0), so the book does not depend on Google Fonts in a classroom.
 
 ### 2026-12-14: boken följer originalappen (v0.33.1)
 Bokläget i KlassReader ska ha samma form som gamla bokappen (appen-boken): mörk bakgrund, uppslaget fyller skärmen, text på 15 % / 19 %, Georgia och Oswald, toning mellan uppslag, dold meny. Slutet skrivs i boken (BokSkriv, spalter som flyttas ett helt uppslag i taget efter markören). Koden visas som egen helskärmsbild med bara adress, kod och QR. Avvik inte från originalets form utan att Ola bett om det.
+
+### 2026-12-14: designgenomgången (v0.34.0)
+Inga pilar, sidnummer eller siffror i boken. Klick på högersidan bläddrar framåt, vänstersidan bakåt. Efter slutet leder "Visa klassens kod" till kodbilden, som bara har adress, kod och QR. Alla sidor utanför boken har samma formspråk: svart, vitt, gult, Oswald och Georgia, raka hörn.

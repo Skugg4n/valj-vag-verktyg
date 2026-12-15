@@ -116,6 +116,7 @@
 | mallar | src/besok/mallar.js + src/besok/mallar/*.md | Templates that ship with the app (Vite glob); end scene must be empty | → klassMall |
 | KlassReader | src/besok/KlassReader.jsx | Projector reader: an open book on wide screens (measured pages, spreads), a plain page on narrow ones; numbered choices, end scene as a slot (renderEnd) | → BesokProv, bokSidor |
 | bokSidor | src/besok/bokSidor.js + src/besok/uppslag.jpg | Pure page cutting for the book look: sceneBlocks, paginate(blocks, fits), toSpreads, pageHTML | → KlassReader |
+| Oswald | src/assets/oswald/oswald.css + woff2 | Bundled Oswald font (all weights), never Google Fonts | → besok.css, BookReader.css |
 | BesokProv | src/besok/BesokProv.jsx | Try a template without saving (opened from BesokApp) | → KlassReader |
 | BesokApp | src/besok/BesokApp.jsx | /besok: admin gate, visit list, visit view with classes, SlutEditor (the ending, in KlassReader's end slot) | → useBesok, KlassReader |
 | besokStore | src/besok/besokStore.js | Pure local-first state for visits: putVisit, removeVisit, markSent, mergeRemote, localStorage load/save | → useBesok |

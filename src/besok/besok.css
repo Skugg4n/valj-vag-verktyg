@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;700&display=swap');
+@import '../assets/oswald/oswald.css';
 /* Visit centre: class story reader (projector) and the try-out form. */
 .kr-shell { --kr-scale: 1; min-height: 100vh; background: #f4f1ea; color: #171512; font-family: Georgia, 'Times New Roman', serif; display: flex; flex-direction: column; }
 .kr-bar { display: flex; align-items: center; gap: 8px; padding: 10px 16px; font-family: system-ui, sans-serif; font-size: 14px; border-bottom: 1px solid rgba(0,0,0,.08); }

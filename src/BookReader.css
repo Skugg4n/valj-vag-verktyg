@@ -1,4 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Serif+Pro:ital,wght@0,400;0,600;1,400&display=swap');
+@import './assets/oswald/oswald.css';
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+Pro:ital,wght@0,400;0,600;1,400&display=swap');
 
 /* Clean reading view — calm warm paper, generous serif type. No book image. */
 .book-shell {

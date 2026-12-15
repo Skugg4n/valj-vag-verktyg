@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.35.0 — Oswald ligger i appen — 2026-12-15
+
+### Changed
+- Typsnittet Oswald följer med appen i stället för att hämtas från Google. Rubriker, val och knappar ser rätt ut även om nätet försvinner eller skolan blockerar Google.
+- Boken väntar in typsnittet innan den räknar ut sidorna.
+
 ## v0.34.0 — Besökscentralen: designgenomgång — 2026-12-14
 
 ### Changed
