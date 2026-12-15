@@ -224,3 +224,4 @@
   .kr-shell:not(.kb-shell) .kr-bar { flex-wrap: nowrap; gap: 0; padding: 6px 8px; font-size: 12px; }
   .kr-shell:not(.kb-shell) .kr-btn[aria-label] { display: none; }
 }
+.bc-version { font: 400 11px/1.4 Oswald, 'Arial Narrow', sans-serif; letter-spacing: .06em; color: #767676; margin: 28px 0 0; }

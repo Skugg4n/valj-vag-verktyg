@@ -224,3 +224,6 @@ Bokläget i KlassReader ska ha samma form som gamla bokappen (appen-boken): mör
 
 ### 2026-12-14: designgenomgången (v0.34.0)
 Inga pilar, sidnummer eller siffror i boken. Klick på högersidan bläddrar framåt, vänstersidan bakåt. Efter slutet leder "Visa klassens kod" till kodbilden, som bara har adress, kod och QR. Alla sidor utanför boken har samma formspråk: svart, vitt, gult, Oswald och Georgia, raka hörn.
+
+### 2026-12-15: besöksdelen går att öppna utan nät (v0.36.0)
+En service worker med räckvidd bara `/besok` håller en komplett kopia. Versioner blandas aldrig: en ny version visas först när alla dess filer är hämtade, annars används den sparade. Utanför `/besok` finns ingen service worker. Utan nät räcker det att Ola har loggat in på datorn förut, eftersom besöken redan ligger där. Molnet kontrollerar alltid den riktiga inloggningen.

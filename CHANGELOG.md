@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.36.0 — Besökscentralen går att öppna utan nät — 2026-12-15
+
+### Added
+- `/besok` sparas på datorn första gången den öppnas inloggad med nät. Sedan går den att öppna, läsa och skriva i helt utan nät. Med nät hämtas alltid senaste versionen.
+- Är inloggningen långsam eller nätet borta öppnas besöken ändå, om Ola har loggat in på datorn förut.
+- Längst ner i besökslistan står versionen och om sidan är sparad på datorn.
+
+### Changed
+- Öppnas sidan utan nät hämtas och skickas besöken så snart nätet är tillbaka, utan omladdning.
+
 ## v0.35.0 — Oswald ligger i appen — 2026-12-15
 
 ### Changed

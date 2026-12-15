@@ -1,3 +1,4 @@
+/* global __APP_VERSION__ */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../AuthContext.jsx'
 import { isAdminUid } from '../adminConfig.js'
@@ -11,6 +12,7 @@ import { visaKod, KLASS_SIDA } from './kod.js'
 import KodRuta from './KodRuta.jsx'
 import KlassReader from './KlassReader.jsx'
 import BesokProv from './BesokProv.jsx'
+import { keepOffline, rememberUid, forgetUid, rememberedUid } from './offline.js'
 import './besok.css'
 
 // /besok: the visit centre. A visit is a school, a date, a story and its
@@ -19,37 +21,49 @@ import './besok.css'
 export default function BesokApp() {
   const { user, loading, loginWithGoogle, logout } = useAuth()
   const [err, setErr] = useState('')
+  const admin = user && !user.isAnonymous && isAdminUid(user.uid) ? user.uid : ''
+  // Without a network the login cannot be checked, and on a poor one it can
+  // take half a minute. If Ola has logged in on this computer before, start
+  // with what is stored here. The cloud still checks the real login.
+  const [localUid, setLocalUid] = useState('')
+  useEffect(() => {
+    if (admin) { rememberUid(admin); return }
+    const start = () => { const known = rememberedUid(); if (isAdminUid(known)) setLocalUid(known) }
+    if (!navigator.onLine) { start(); return }
+    if (!loading) return
+    const t = setTimeout(start, 4000)
+    return () => clearTimeout(t)
+  }, [admin, loading])
 
   // Local development only: look at the visit centre without Google login.
   // Nothing can reach the cloud this way (the rules refuse it).
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('dev')) return <Central uid="dev" />
 
+  const wrongUser = user && !user.isAnonymous && !admin
+  if (admin || (localUid && !wrongUser)) return <Central uid={admin || localUid} />
+
   if (loading) return <div className="bp-shell"><div className="bp-card">Laddar…</div></div>
 
-  if (!user || user.isAnonymous || !isAdminUid(user.uid)) {
-    const wrong = user && !user.isAnonymous
-    return (
-      <div className="bp-shell">
-        <div className="bp-card">
-          <div className="bp-kicker">Besökscentralen</div>
-          <h1>Olas författarbesök</h1>
-          {wrong ? (
-            <>
-              <p className="bp-lead">Du är inloggad som {user.email}, men den här sidan är bara Olas.</p>
-              <button className="bp-go" onClick={() => logout()}>Logga ut</button>
-            </>
-          ) : (
-            <>
-              <p className="bp-lead">Logga in för att skapa besök och skriva slut med klasserna.</p>
-              <button className="bp-go" onClick={() => loginWithGoogle().catch(e => setErr(e?.message || 'Det gick inte att logga in.'))}>Logga in med Google</button>
-            </>
-          )}
-          {err && <p className="bp-hint">{err}</p>}
-        </div>
+  return (
+    <div className="bp-shell">
+      <div className="bp-card">
+        <div className="bp-kicker">Besökscentralen</div>
+        <h1>Olas författarbesök</h1>
+        {wrongUser ? (
+          <>
+            <p className="bp-lead">Du är inloggad som {user.email}, men den här sidan är bara Olas.</p>
+            <button className="bp-go" onClick={() => { forgetUid(); logout() }}>Logga ut</button>
+          </>
+        ) : (
+          <>
+            <p className="bp-lead">Logga in för att skapa besök och skriva slut med klasserna.</p>
+            <button className="bp-go" onClick={() => loginWithGoogle().catch(e => setErr(e?.message || 'Det gick inte att logga in.'))}>Logga in med Google</button>
+          </>
+        )}
+        {err && <p className="bp-hint">{err}</p>}
       </div>
-    )
-  }
-  return <Central uid={user.uid} />
+    </div>
+  )
 }
 
 const SYNC_TEXT = {
@@ -69,6 +83,8 @@ function Central({ uid }) {
   const [openId, setOpenId] = useState(null)
   const [run, setRun] = useState(null) // { klassId, atEnd }
   const [prov, setProv] = useState(false)
+  const [offlineReady, setOfflineReady] = useState(false)
+  useEffect(() => { if (import.meta.env.PROD) keepOffline().then(setOfflineReady) }, [])
   const visits = useMemo(() => listVisits(state), [state])
   const visit = openId ? state.visits[openId] : null
 
@@ -155,6 +171,7 @@ function Central({ uid }) {
           ))}
         </ul>
         <button className="bc-link" onClick={() => setProv(true)}>Prova en berättelse utan att spara</button>
+        <p className="bc-version">v{__APP_VERSION__}{offlineReady ? ' · går att öppna utan nät på den här datorn' : ''}</p>
       </div>
     </div>
   )

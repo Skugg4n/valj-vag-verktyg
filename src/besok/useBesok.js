@@ -16,6 +16,7 @@ export function useBesok(uid) {
   const ref = useRef(state)
   const busy = useRef(false)
   const timer = useRef(null)
+  const pulled = useRef(false)
 
   const apply = useCallback(fn => {
     const next = fn(ref.current)
@@ -52,35 +53,36 @@ export function useBesok(uid) {
     setSync('saved')
   }, [uid, apply])
 
+  // Fetch what the cloud has, then send what is waiting here. If the page was
+  // opened without a network this is done as soon as there is one.
+  const pull = useCallback(async () => {
+    if (!uid || busy.current) return
+    busy.current = true
+    try {
+      const remote = await pullVisits()
+      apply(s => mergeRemote(s, remote))
+      pulled.current = true
+    } catch {
+      setSync(ref.current.dirty.length ? 'offline' : 'idle')
+    }
+    busy.current = false
+    if (pulled.current) flush()
+  }, [uid, apply, flush])
+
+  useEffect(() => { pulled.current = false; pull() }, [pull])
+
   const schedule = useCallback(() => {
     clearTimeout(timer.current)
-    timer.current = setTimeout(flush, 1200)
-  }, [flush])
-
-  // Fetch what the cloud has, then send what is waiting here.
-  useEffect(() => {
-    if (!uid) return
-    let gone = false
-    ;(async () => {
-      try {
-        const remote = await pullVisits()
-        if (gone) return
-        apply(s => mergeRemote(s, remote))
-        flush()
-      } catch {
-        if (!gone) setSync(ref.current.dirty.length ? 'offline' : 'idle')
-      }
-    })()
-    return () => { gone = true }
-  }, [uid, apply, flush])
+    timer.current = setTimeout(() => (pulled.current ? flush() : pull()), 1200)
+  }, [flush, pull])
 
   // Retry when the network returns, and now and then while something waits.
   useEffect(() => {
-    const again = () => flush()
+    const again = () => (pulled.current ? flush() : pull())
     window.addEventListener('online', again)
-    const iv = setInterval(() => { if (ref.current.dirty.length || ref.current.deleted.length) flush() }, 20000)
+    const iv = setInterval(() => { if (!pulled.current || ref.current.dirty.length || ref.current.deleted.length) again() }, 20000)
     return () => { window.removeEventListener('online', again); clearInterval(iv); clearTimeout(timer.current) }
-  }, [flush])
+  }, [flush, pull])
 
   const save = useCallback(visit => { apply(s => putVisit(s, visit)); setSync('saving'); schedule() }, [apply, schedule])
   const remove = useCallback(id => { apply(s => removeVisit(s, id)); schedule() }, [apply, schedule])
